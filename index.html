@@ -58,7 +58,7 @@
 <body>
 <div id="app">
   <header>
-    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v15</small></h1>
+    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v16</small></h1>
     <select id="lang" title="Язык / Мова / Language"><option value="ru">RU</option><option value="uk">UA</option><option value="en">EN</option></select>
     <select id="symStyle" data-tt="symTip"><option value="ansi">ANSI</option><option value="iec">IEC / ГОСТ</option></select>
     <button class="gate" data-add="INPUT" data-t="input">Вход</button>
@@ -90,6 +90,7 @@
       <rect x="-50000" y="-50000" width="100000" height="100000" fill="url(#grid)" id="bg"/>
       <g id="wires"></g>
       <g id="els"></g>
+      <g id="hl" pointer-events="none"></g>
       <path id="draft" fill="none" stroke="#888" stroke-width="4" stroke-dasharray="8 6" pointer-events="none"/>
       <rect id="selbox" fill="rgba(24,95,165,.08)" stroke="#185fa5" stroke-width="1.5" stroke-dasharray="6 4" pointer-events="none" style="display:none"/>
       <g id="cursors" pointer-events="none"></g>
@@ -105,7 +106,7 @@
       <span data-t="nameP">Название:</span> <input id="blockName" maxlength="14" data-tp="halfAdder" placeholder="Полусумматор"><br>
       <button id="blockOk" data-t="saveBlock">Сохранить блок</button> <button id="blockCancel" data-t="cancel">Отмена</button>
     </div>
-    <div id="help" data-t="help">Тяните элемент, чтобы двигать. Провод: от выхода (справа) к входу (слева). Щелчок по входу переключает 0/1. Двойной щелчок по элементу — подписать его. Размер блока: выбрать блок и тянуть уголок справа внизу. Провод можно тянуть мышкой, чтобы сдвинуть его изгиб. Несколько элементов: обвести рамкой на пустом месте или щёлкать с Shift. Delete — удалить, ⌘/Ctrl+D — копия.</div>
+    <div id="help" data-t="help">Тяните элемент, чтобы двигать. Провод: от выхода (справа) к входу (слева). Щелчок по входу переключает 0/1. Двойной щелчок по элементу — подписать его. Размер блока: выбрать блок и тянуть уголок справа внизу. Перенести провод: тянуть его конец с входа на другой вход; начало — выбрать провод и тянуть с выхода. Провод можно тянуть мышкой, чтобы сдвинуть его изгиб. Несколько элементов: обвести рамкой на пустом месте или щёлкать с Shift. Delete — удалить, ⌘/Ctrl+D — копия.</div>
   </div>
 </div>
 <div id="join">
@@ -153,7 +154,7 @@ const I18N = {
     template:"Заготовка полусумматора", templateTip:"Входы A, B и выходы S, C без проводов",
     dup:"Копия выбранного", del:"Удалить выбранное", clear:"Очистить всё", clearSure:"Точно? Нажми ещё раз",
     labelP:"Подпись:", newBlock:"Новый блок", nameP:"Название:", halfAdder:"Полусумматор", saveBlock:"Сохранить блок", cancel:"Отмена",
-    help:"Тяните элемент, чтобы двигать. Провод: от выхода (справа) к входу (слева). Щелчок по входу переключает 0/1. Двойной щелчок по элементу — подписать его. Размер блока: выбрать блок и тянуть уголок справа внизу. Провод можно тянуть мышкой, чтобы сдвинуть его изгиб. Несколько элементов: обвести рамкой на пустом месте или щёлкать с Shift. Delete — удалить, ⌘/Ctrl+D — копия.",
+    help:"Тяните элемент, чтобы двигать. Провод: от выхода (справа) к входу (слева). Щелчок по входу переключает 0/1. Двойной щелчок по элементу — подписать его. Размер блока: выбрать блок и тянуть уголок справа внизу. Перенести провод: тянуть его конец с входа на другой вход; начало — выбрать провод и тянуть с выхода. Провод можно тянуть мышкой, чтобы сдвинуть его изгиб. Несколько элементов: обвести рамкой на пустом месте или щёлкать с Shift. Delete — удалить, ⌘/Ctrl+D — копия.",
     whoAreYou:"Как тебя зовут?", enter:"Войти", guest:"Гость", you:" (ты)", selected:"Выбрано: ", block:"Блок",
     fromSel:"Из выбранных элементов. ", fromAll:"Из всей схемы. ", ins:"Входы: ", outs:" · Выходы: ", none:"нет",
     needIO:" — нужен хотя бы один вход и один выход", placeBlock:"Поставить блок на поле", delBlock:"Удалить блок из списка", sure:"точно?",
@@ -164,7 +165,7 @@ const I18N = {
     template:"Заготовка напівсуматора", templateTip:"Входи A, B і виходи S, C без проводів",
     dup:"Копія вибраного", del:"Видалити вибране", clear:"Очистити все", clearSure:"Точно? Натисни ще раз",
     labelP:"Підпис:", newBlock:"Новий блок", nameP:"Назва:", halfAdder:"Напівсуматор", saveBlock:"Зберегти блок", cancel:"Скасувати",
-    help:"Тягни елемент, щоб пересунути. Провід: від виходу (праворуч) до входу (ліворуч). Клік по входу перемикає 0/1. Подвійний клік по елементу — підписати його. Розмір блока: вибрати блок і тягнути кутик праворуч унизу. Провід можна тягнути мишкою, щоб зсунути його вигин. Кілька елементів: обвести рамкою на порожньому місці або клікати з Shift. Delete — видалити, ⌘/Ctrl+D — копія.",
+    help:"Тягни елемент, щоб пересунути. Провід: від виходу (праворуч) до входу (ліворуч). Клік по входу перемикає 0/1. Подвійний клік по елементу — підписати його. Розмір блока: вибрати блок і тягнути кутик праворуч унизу. Перенести провід: тягнути його кінець з входу на інший вхід; початок — вибрати провід і тягнути з виходу. Провід можна тягнути мишкою, щоб зсунути його вигин. Кілька елементів: обвести рамкою на порожньому місці або клікати з Shift. Delete — видалити, ⌘/Ctrl+D — копія.",
     whoAreYou:"Як тебе звати?", enter:"Увійти", guest:"Гість", you:" (ти)", selected:"Вибрано: ", block:"Блок",
     fromSel:"З вибраних елементів. ", fromAll:"З усієї схеми. ", ins:"Входи: ", outs:" · Виходи: ", none:"немає",
     needIO:" — потрібен хоча б один вхід і один вихід", placeBlock:"Поставити блок на поле", delBlock:"Видалити блок зі списку", sure:"точно?",
@@ -175,7 +176,7 @@ const I18N = {
     template:"Half-adder starter", templateTip:"Inputs A, B and outputs S, C without wires",
     dup:"Duplicate selected", del:"Delete selected", clear:"Clear all", clearSure:"Sure? Click again",
     labelP:"Label:", newBlock:"New block", nameP:"Name:", halfAdder:"Half adder", saveBlock:"Save block", cancel:"Cancel",
-    help:"Drag an element to move it. Wire: from an output (right) to an input (left). Click an input to toggle 0/1. Double-click an element to label it. Block size: select a block and drag its bottom-right corner. Drag a wire to move its bend. Several elements: draw a box on empty space or Shift-click. Delete — remove, ⌘/Ctrl+D — duplicate.",
+    help:"Drag an element to move it. Wire: from an output (right) to an input (left). Click an input to toggle 0/1. Double-click an element to label it. Block size: select a block and drag its bottom-right corner. Move a wire: drag its end from an input to another input; its start — select the wire and drag from the output. Drag a wire to move its bend. Several elements: draw a box on empty space or Shift-click. Delete — remove, ⌘/Ctrl+D — duplicate.",
     whoAreYou:"What's your name?", enter:"Join", guest:"Guest", you:" (you)", selected:"Selected: ", block:"Block",
     fromSel:"From selected elements. ", fromAll:"From the whole circuit. ", ins:"Inputs: ", outs:" · Outputs: ", none:"none",
     needIO:" — need at least one input and one output", placeBlock:"Place block on the canvas", delBlock:"Remove block from the list", sure:"sure?",
@@ -371,7 +372,7 @@ function render(){
   renderBlockButtons();
   const val = simulate();
   if(trOpen) renderTransistors(val);
-  gW.textContent = ""; gE.textContent = "";
+  gW.textContent = ""; gE.textContent = ""; const gH = document.getElementById("hl"); gH.textContent = "";
   // wires
   for(const [wid,w] of Object.entries(S.wires)){
     const a=S.els[w.from], b=S.els[w.to]; if(!a||!b) continue;
@@ -384,6 +385,8 @@ function render(){
     const d = fwd ? `M${p.x},${p.y} H${mx} V${q.y} H${q.x}` : `M${p.x},${p.y} H${p.x+20} V${my} H${q.x-20} V${q.y} H${q.x}`;
     const on = (val[w.from]||[0])[w.fromPort||0]===1;
     const sel = selWire===wid;
+    if(drag && (drag.kind==="moveTo"||drag.kind==="moveFrom") && drag.wid===wid) continue;
+    if(sel){ [p,q].forEach(pt=>{ mk("circle",{cx:pt.x,cy:pt.y,r:14,fill:"none",stroke:"#185fa5","stroke-width":3},gH); }); }
     mk("path",{d,fill:"none",stroke:"transparent","stroke-width":16,class:"wire","data-wire":wid},gW);
     mk("path",{d,fill:"none",stroke: sel ? "#185fa5" : (on?"var(--on)":"var(--off)"),"stroke-width": sel?6:4,"stroke-linejoin":"round","pointer-events":"none"},gW);
   }
@@ -586,9 +589,19 @@ svg.addEventListener("pointerdown", (e)=>{
     drag = {kind:"resize", id:t.dataset.resize, sx:p.x, sy:p.y, w:g.w, h:g.h, left:el.x-g.w/2, top:el.y-g.h/2, minW:g.minW, minH:g.minH};
     svg.setPointerCapture(e.pointerId); e.preventDefault(); return;
   }
-  if(t.dataset && t.dataset.out){ drag = {kind:"wire", from:t.dataset.out, fromPort:+(t.dataset.oport||0)}; svg.setPointerCapture(e.pointerId); e.preventDefault(); return; }
-  if(t.dataset && t.dataset.in){ // drag from input port backwards: start wire into this input
-    drag = {kind:"wireBack", to:t.dataset.in, port:+t.dataset.port}; svg.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+  if(t.dataset && t.dataset.out){
+    const op = +(t.dataset.oport||0), sw = selWire && S.wires[selWire];
+    if(sw && sw.from===t.dataset.out && (sw.fromPort||0)===op) drag = {kind:"moveFrom", wid:selWire};   // перенести начало выбранного провода
+    else drag = {kind:"wire", from:t.dataset.out, fromPort:op};
+    svg.setPointerCapture(e.pointerId); e.preventDefault(); return;
+  }
+  if(t.dataset && t.dataset.in){
+    const ip = +t.dataset.port;
+    const ex = Object.entries(S.wires).find(([,w])=> w.to===t.dataset.in && w.port===ip && S.els[w.from]);
+    if(ex){ selEls = new Set(); selWire = ex[0]; drag = {kind:"moveTo", wid:ex[0]}; }   // перенести конец провода на другой вход
+    else drag = {kind:"wireBack", to:t.dataset.in, port:ip};
+    svg.setPointerCapture(e.pointerId); e.preventDefault(); render(); return;
+  }
   if(t.dataset && t.dataset.wire){
     selEls = new Set(); selWire = t.dataset.wire;
     drag = {kind:"wireMove", id:t.dataset.wire, sx:p.x, sy:p.y, moved:false};
@@ -658,6 +671,12 @@ svg.addEventListener("pointermove", (e)=>{
   } else if(drag.kind==="wireBack"){
     const b = S.els[drag.to]; if(!b) return; const q = inPort(b, drag.port);
     draft.setAttribute("d", `M${q.x},${q.y} L${p.x},${p.y}`);
+  } else if(drag.kind==="moveTo"){
+    const w = S.wires[drag.wid]; const a = w && S.els[w.from]; if(!a) return; const q = outPort(a, w.fromPort||0);
+    draft.setAttribute("d", `M${q.x},${q.y} L${p.x},${p.y}`);
+  } else if(drag.kind==="moveFrom"){
+    const w = S.wires[drag.wid]; const b = w && S.els[w.to]; if(!b) return; const q = inPort(b, w.port);
+    draft.setAttribute("d", `M${q.x},${q.y} L${p.x},${p.y}`);
   }
 });
 function portAt(e, attr){
@@ -694,6 +713,19 @@ svg.addEventListener("pointerup", (e)=>{
     const t = portAt(e,"in"); if(t) connect(drag.from, t.dataset.in, +t.dataset.port, drag.fromPort);
   } else if(drag.kind==="wireBack"){
     const t = portAt(e,"out"); if(t) connect(t.dataset.out, drag.to, drag.port, +(t.dataset.oport||0));
+  } else if(drag.kind==="moveTo"){
+    const w = S.wires[drag.wid], t = portAt(e,"in");
+    if(w && t && !(t.dataset.in===w.to && +t.dataset.port===w.port) && t.dataset.in!==w.from){
+      for(const [wid,o] of Object.entries(S.wires)) if(wid!==drag.wid && o.to===t.dataset.in && o.port===+t.dataset.port) store.set(["wires",wid], null);
+      const nw = Object.assign({}, w, {to:t.dataset.in, port:+t.dataset.port}); delete nw.midX; delete nw.midY;
+      store.set(["wires",drag.wid], nw);
+    }
+  } else if(drag.kind==="moveFrom"){
+    const w = S.wires[drag.wid], t = portAt(e,"out");
+    if(w && t && !(t.dataset.out===w.from && +(t.dataset.oport||0)===(w.fromPort||0)) && t.dataset.out!==w.to){
+      const nw = Object.assign({}, w, {from:t.dataset.out, fromPort:+(t.dataset.oport||0)}); delete nw.midX; delete nw.midY;
+      store.set(["wires",drag.wid], nw);
+    }
   }
   draft.setAttribute("d",""); drag = null; txHold = false; commitTx(); render();
 });
