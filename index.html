@@ -68,7 +68,7 @@
 <body>
 <div id="app">
   <header>
-    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v22</small></h1>
+    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v23</small></h1>
     <select id="lang" title="Язык / Мова / Language"><option value="ru">RU</option><option value="uk">UA</option><option value="en">EN</option></select>
     <select id="symStyle" data-tt="symTip"><option value="ansi">ANSI</option><option value="iec">IEC / ГОСТ</option></select>
     <button class="gate" data-add="INPUT" data-t="input">Вход</button>
@@ -79,6 +79,8 @@
     <button class="gate" data-add="XOR">XOR</button>
     <button class="gate" data-add="NOT" data-t="NOT">НЕ</button>
     <button class="gate" data-add="LAMP" data-t="lamp">💡 Лампочка</button>
+    <button class="gate" data-add="NUMIN" data-t="numin">🔢 Ввод числа</button>
+    <button class="gate" data-add="NUMOUT" data-t="numout">🔢 Показ числа</button>
     <div class="sep"></div>
     <span id="blockBtns"></span>
     <button id="btnMakeBlock" data-tt="makeBlockTip" data-t="makeBlock">＋ Сделать блок</button>
@@ -122,7 +124,7 @@
     <div id="zoombar">
       <button id="zIn" title="+">＋</button><button id="zOut" title="−">－</button><button id="zFit" data-tt="fitTip">⤢</button><button id="zHand" data-tt="handTip">✋</button>
     </div>
-    <div id="panel"><span data-t="labelP">Подпись:</span> <input id="labelInput" maxlength="6"></div>
+    <div id="panel"><span data-t="labelP">Подпись:</span> <input id="labelInput" maxlength="6"><span id="bitsBox" style="display:none"> &nbsp;<span data-t="bitsP">Бит:</span> <select id="bitsSel"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></span></div>
     <div id="blockForm" class="pop">
       <b data-t="newBlock">Новый блок</b><br>
       <span id="blockInfo"></span><br>
@@ -172,7 +174,7 @@ const FIREBASE_CONFIG = {
 const SVGNS = "http://www.w3.org/2000/svg";
 /* ---------- языки ---------- */
 const I18N = {
-  ru: { title:"Логический конструктор", input:"Вход", output:"Выход", AND:"И", OR:"ИЛИ", NOT:"НЕ", XOR:"XOR", lamp:"💡 Лампочка",
+  ru: { title:"Логический конструктор", numin:"🔢 Ввод числа", numout:"🔢 Показ числа", bitsP:"Бит:", input:"Вход", output:"Выход", AND:"И", OR:"ИЛИ", NOT:"НЕ", XOR:"XOR", lamp:"💡 Лампочка",
     makeBlock:"＋ Сделать блок", makeBlockTip:"Выбранные элементы (или вся схема) станут новым блоком",
     template:"Заготовка полусумматора", templateTip:"Входы A, B и выходы S, C без проводов",
     dup:"Копия выбранного", del:"Удалить выбранное", clear:"Очистить всё", clearSure:"Точно? Нажми ещё раз",
@@ -183,7 +185,7 @@ const I18N = {
     needIO:" — нужен хотя бы один вход и один выход", placeBlock:"Поставить блок на поле", delBlock:"Удалить блок из списка", sure:"точно?",
     online:"● на связи · комната «{r}»", connecting:"○ подключаюсь к серверу…", local:"локальный режим (конфиг не задан)",
     fbFail:"⚠ Firebase не загрузился: ", notLoaded:"не скачался ", workLocal:" — работаю локально", pageTitle:"Логический конструктор — общий класс", trTotal:"Всего транзисторов в выбранном: ", textTip:"Текст: щёлкнуть на поле и написать (Shift+Enter — новая строка, Enter — готово); щёлкнуть по надписи — изменить, тянуть — переместить", penTip:"Карандаш: рисовать поверх схемы", thickTip:"Толщина линии", eraseTip:"Ластик: щёлкнуть по линии, чтобы стереть", inkClearTip:"Стереть все рисунки", inkClearSure:"Нажми ещё раз, чтобы стереть все рисунки", trBtn:"⚙ Транзисторы", trTip:"Показать выбранные вентили на транзисторах", trTitle:"Как это устроено внутри", trNone:"Выберите на поле один или несколько вентилей (И, ИЛИ, XOR, НЕ) — здесь появится их схема на транзисторах.", trLegend:"Зелёный транзистор — открыт (ток проходит), серый — закрыт. n-транзистор открывается плюсом (1), p-транзистор (с кружком) — нулём (0). Лампочка горит = на выходе 1.", trBlock:"Блок «{n}» состоит из других вентилей — выберите их внутри исходной схемы.", trAND:"Элемент И: два n-транзистора последовательно", trOR:"Элемент ИЛИ: два n-транзистора параллельно", trNOT:"Элемент НЕ: один p-транзистор", trXOR:"Элемент XOR: 4 транзистора (2 p и 2 n)", trInv:"инверторы", trCount:"транзисторов: ", undoTip:"Отменить (⌘/Ctrl+Z)", redoTip:"Вернуть (⇧⌘Z / Ctrl+Y)", symTip:"Вид значков: американский (ANSI) или прямоугольники (IEC / ГОСТ)", fitTip:"Показать всю схему", handTip:"Режим «рука»: тянуть поле (или пробел + тянуть)", help2:" Колесо/два пальца — двигать поле, щипок или Ctrl+колесо — масштаб, пробел + тянуть — двигать поле." },
-  uk: { title:"Логічний конструктор", input:"Вхід", output:"Вихід", AND:"І", OR:"АБО", NOT:"НЕ", XOR:"XOR", lamp:"💡 Лампочка",
+  uk: { title:"Логічний конструктор", numin:"🔢 Введення числа", numout:"🔢 Показ числа", bitsP:"Біт:", input:"Вхід", output:"Вихід", AND:"І", OR:"АБО", NOT:"НЕ", XOR:"XOR", lamp:"💡 Лампочка",
     makeBlock:"＋ Зробити блок", makeBlockTip:"Вибрані елементи (або вся схема) стануть новим блоком",
     template:"Заготовка напівсуматора", templateTip:"Входи A, B і виходи S, C без проводів",
     dup:"Копія вибраного", del:"Видалити вибране", clear:"Очистити все", clearSure:"Точно? Натисни ще раз",
@@ -194,7 +196,7 @@ const I18N = {
     needIO:" — потрібен хоча б один вхід і один вихід", placeBlock:"Поставити блок на поле", delBlock:"Видалити блок зі списку", sure:"точно?",
     online:"● на зв'язку · кімната «{r}»", connecting:"○ підключаюся до сервера…", local:"локальний режим (конфіг не задано)",
     fbFail:"⚠ Firebase не завантажився: ", notLoaded:"не завантажився ", workLocal:" — працюю локально", pageTitle:"Логічний конструктор — спільний клас", trTotal:"Усього транзисторів у вибраному: ", textTip:"Текст: клацнути на полі й написати (Shift+Enter — новий рядок, Enter — готово); клацнути по напису — змінити, тягнути — перемістити", penTip:"Олівець: малювати поверх схеми", thickTip:"Товщина лінії", eraseTip:"Гумка: клацнути по лінії, щоб стерти", inkClearTip:"Стерти всі малюнки", inkClearSure:"Натисни ще раз, щоб стерти всі малюнки", trBtn:"⚙ Транзистори", trTip:"Показати вибрані вентилі на транзисторах", trTitle:"Як це влаштовано всередині", trNone:"Виберіть на полі один або кілька вентилів (І, АБО, XOR, НЕ) — тут з’явиться їхня схема на транзисторах.", trLegend:"Зелений транзистор — відкритий (струм проходить), сірий — закритий. n-транзистор відкривається плюсом (1), p-транзистор (з кружечком) — нулем (0). Лампочка світить = на виході 1.", trBlock:"Блок «{n}» складається з інших вентилів — виберіть їх у вихідній схемі.", trAND:"Елемент І: два n-транзистори послідовно", trOR:"Елемент АБО: два n-транзистори паралельно", trNOT:"Елемент НЕ: один p-транзистор", trXOR:"Елемент XOR: 4 транзистори (2 p і 2 n)", trInv:"інвертори", trCount:"транзисторів: ", undoTip:"Скасувати (⌘/Ctrl+Z)", redoTip:"Повернути (⇧⌘Z / Ctrl+Y)", symTip:"Вигляд позначок: американський (ANSI) або прямокутники (IEC / ДСТУ)", fitTip:"Показати всю схему", handTip:"Режим «рука»: тягнути поле (або пробіл + тягнути)", help2:" Колесо/два пальці — рухати поле, щипок або Ctrl+колесо — масштаб, пробіл + тягнути — рухати поле." },
-  en: { title:"Logic Builder", input:"Input", output:"Output", AND:"AND", OR:"OR", NOT:"NOT", XOR:"XOR", lamp:"💡 Lamp",
+  en: { title:"Logic Builder", numin:"🔢 Number in", numout:"🔢 Number out", bitsP:"Bits:", input:"Input", output:"Output", AND:"AND", OR:"OR", NOT:"NOT", XOR:"XOR", lamp:"💡 Lamp",
     makeBlock:"＋ Make block", makeBlockTip:"Selected elements (or the whole circuit) become a new block",
     template:"Half-adder starter", templateTip:"Inputs A, B and outputs S, C without wires",
     dup:"Duplicate selected", del:"Delete selected", clear:"Clear all", clearSure:"Sure? Click again",
@@ -328,7 +330,15 @@ const GEOM = {
 };
 GEOM.LAMP = { w:44, h:44, ins:[0], out:false };
 function blockDef(el){ return el && el.type==="BLOCK" ? S.blocks[el.bid] : null; }
+function numGeom(el){
+  const k = Math.min(8, Math.max(1, el.k||4)), step = 40;
+  const top = Math.round((-(k-1)*step/2)/20)*20;
+  const ys = Array.from({length:k},(_,i)=> top + i*step);
+  const h = Math.max(100, k*40+20);
+  return { w:130, h, ins: el.type==="NUMOUT" ? ys : [], outs: el.type==="NUMIN" ? ys : [], out: el.type==="NUMIN" };
+}
 function geomOf(el){
+  if(el.type==="NUMIN" || el.type==="NUMOUT") return numGeom(el);
   if(el.type!=="BLOCK") { const g=GEOM[el.type]; return g ? Object.assign({outs: g.out?[0]:[]}, g) : null; }
   const b = blockDef(el); if(!b) return null;
   const ni=(b.inputs||[]).length, no=(b.outputs||[]).length, n=Math.max(ni,no,1);
@@ -366,6 +376,8 @@ function evalCircuit(els, wires, inputOverride, depth){
         case "AND": out=[(a&&b)?1:0]; break;
         case "OR": out=[(a||b)?1:0]; break;
         case "XOR": out=[(a^b)?1:0]; break;
+        case "NUMIN": { const k = Math.min(8,Math.max(1,el.k||4)), v = (el.v||0); out = Array.from({length:k},(_,i)=> (v>>i)&1); break; }
+        case "NUMOUT": { const k = Math.min(8,Math.max(1,el.k||4)); let v = 0; for(let i=0;i<k;i++) if(get(src[i])) v |= (1<<i); out=[v]; break; }
         case "BLOCK": {
           const bd = S.blocks[el.bid];
           if(!bd || depth>6){ out=[0]; break; }
@@ -450,6 +462,23 @@ function render(){
         mk("path",{d:`M${g.w/2-4},${g.h/2-16} L${g.w/2-16},${g.h/2-4} M${g.w/2-4},${g.h/2-9} L${g.w/2-9},${g.h/2-4}`,stroke:"#185fa5","stroke-width":2,"pointer-events":"none"},grp);
         mk("rect",{x:g.w/2-22,y:g.h/2-22,width:22,height:22,fill:"transparent",style:"cursor:nwse-resize","data-resize":id},grp);
       }
+    } else if(el.type==="NUMIN" || el.type==="NUMOUT"){
+      const k = Math.min(8,Math.max(1,el.k||4));
+      const v = el.type==="NUMIN" ? ((el.v||0) & ((1<<k)-1)) : ((val[id]||[0])[0]||0);
+      mk("rect",{x:-g.w/2,y:-g.h/2,width:g.w,height:g.h,rx:8,fill:"#fffbea",stroke:sel?"#185fa5":"#2c2c2a","stroke-width":sel?4:2.5},grp);
+      const bin = v.toString(2).padStart(k,"0");
+      txt(grp,0,-8,bin,Math.max(14, Math.min(26, 200/k)),"#2c2c2a","700");
+      txt(grp,0,24,"= "+v,26,"#185fa5","800");
+      // веса разрядов у портов
+      const ys = el.type==="NUMIN" ? g.outs : g.ins;
+      ys.forEach((dy,i)=> txt(grp, el.type==="NUMIN" ? g.w/2-6 : -g.w/2+6, dy+5, String(1<<i), 12, "#8a8780", "700", el.type==="NUMIN" ? "end" : "start"));
+      if(el.type==="NUMIN"){
+        mk("rect",{x:-g.w/2+6,y:-g.h/2+6,width:30,height:24,rx:5,fill:"#fff",stroke:"#2c2c2a","stroke-width":1.5,"data-numdn":id,style:"cursor:pointer"},grp);
+        txt(grp,-g.w/2+21,-g.h/2+24,"−",18,"#2c2c2a","800").setAttribute("pointer-events","none");
+        mk("rect",{x:-g.w/2+40,y:-g.h/2+6,width:30,height:24,rx:5,fill:"#fff",stroke:"#2c2c2a","stroke-width":1.5,"data-numup":id,style:"cursor:pointer"},grp);
+        txt(grp,-g.w/2+55,-g.h/2+24,"+",18,"#2c2c2a","800").setAttribute("pointer-events","none");
+      }
+      if(el.label) txt(grp,0,-g.h/2-8,el.label,18,"#185fa5","700");
     } else if(el.type==="LAMP"){
       const on = v0===1;
       if(on) mk("circle",{cx:0,cy:0,r:30,fill:"#ffd54f",opacity:0.35},grp);
@@ -508,6 +537,9 @@ function render(){
   if(one){
     panel.style.display="block";
     if(document.activeElement!==li) li.value = S.els[one].label || "";
+    const isNum = S.els[one].type==="NUMIN" || S.els[one].type==="NUMOUT";
+    document.getElementById("bitsBox").style.display = isNum ? "inline" : "none";
+    if(isNum) document.getElementById("bitsSel").value = String(S.els[one].k||4);
   } else panel.style.display="none";
 }
 
@@ -530,6 +562,7 @@ function addEl(type, x, y, label, bid){
   const el = {type, x:snap(x), y:snap(y)};
   if(bid) el.bid = bid;
   if(type==="INPUT") el.v = 0;
+  if(type==="NUMIN" || type==="NUMOUT"){ el.k = 4; if(type==="NUMIN") el.v = 0; }
   if(label) el.label = label;
   store.set(["els",id], el);
   return id;
@@ -628,6 +661,11 @@ svg.addEventListener("pointerdown", (e)=>{
   const t = tgt(e.target);
   if(inkMode && !(handMode || spaceDown || e.button===1)){ inkDown(e); return; }
   if(handMode || spaceDown || e.button===1){ drag = {kind:"pan", cx:e.clientX, cy:e.clientY}; svg.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+  if(t.dataset && (t.dataset.numup || t.dataset.numdn)){
+    const id = t.dataset.numup || t.dataset.numdn, el = S.els[id];
+    if(el){ const k = Math.min(8,Math.max(1,el.k||4)), m = 1<<k; const nv = ((el.v||0) + (t.dataset.numup ? 1 : -1) + m) % m; store.set(["els",id], Object.assign({}, el, {v:nv})); }
+    selectOnly(id); render(); e.preventDefault(); return;
+  }
   if(t.dataset && t.dataset.resize){
     const el = S.els[t.dataset.resize], g = geomOf(el);
     drag = {kind:"resize", id:t.dataset.resize, sx:p.x, sy:p.y, w:g.w, h:g.h, left:el.x-g.w/2, top:el.y-g.h/2, minW:g.minW, minH:g.minH};
@@ -815,6 +853,13 @@ document.getElementById("btnTemplate").addEventListener("click",()=>{
 });
 let lastClick = {id:null, t:0};
 function editLabel(id){ selectOnly(id); render(); const li = document.getElementById("labelInput"); setTimeout(()=>{ li.focus(); li.select(); }, 0); }
+document.getElementById("bitsSel").addEventListener("change", (e)=>{
+  const one = oneSelected(); if(!one) return; const el = S.els[one]; if(!el) return;
+  const k = +e.target.value; const upd = Object.assign({}, el, {k}); if(el.type==="NUMIN") upd.v = (el.v||0) & ((1<<k)-1);
+  // провода к исчезнувшим портам убрать
+  for(const [wid,w] of Object.entries(S.wires)){ if((w.to===one && w.port>=k) || (w.from===one && (w.fromPort||0)>=k)) store.set(["wires",wid], null); }
+  store.set(["els",one], upd);
+});
 document.getElementById("labelInput").addEventListener("keydown",(e)=>{ if(e.key==="Enter"||e.key==="Escape") e.target.blur(); });
 document.getElementById("labelInput").addEventListener("input",(e)=>{
   const one = oneSelected(); if(!one) return; const el=S.els[one]; if(!el) return;
