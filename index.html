@@ -68,7 +68,7 @@
 <body>
 <div id="app">
   <header>
-    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v23</small></h1>
+    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v24</small></h1>
     <select id="lang" title="Язык / Мова / Language"><option value="ru">RU</option><option value="uk">UA</option><option value="en">EN</option></select>
     <select id="symStyle" data-tt="symTip"><option value="ansi">ANSI</option><option value="iec">IEC / ГОСТ</option></select>
     <button class="gate" data-add="INPUT" data-t="input">Вход</button>
@@ -331,11 +331,13 @@ const GEOM = {
 GEOM.LAMP = { w:44, h:44, ins:[0], out:false };
 function blockDef(el){ return el && el.type==="BLOCK" ? S.blocks[el.bid] : null; }
 function numGeom(el){
-  const k = Math.min(8, Math.max(1, el.k||4)), step = 40;
+  const k = Math.min(8, Math.max(1, el.k||4));
+  const minH = Math.max(120, k*40+20), minW = Math.max(120, k*26+40);
+  const h = Math.max(el.bh||0, minH), w = Math.max(el.bw||0, minW, 130);
+  const step = Math.max(40, Math.floor((h-20)/k/20)*20);
   const top = Math.round((-(k-1)*step/2)/20)*20;
   const ys = Array.from({length:k},(_,i)=> top + i*step);
-  const h = Math.max(100, k*40+20);
-  return { w:130, h, ins: el.type==="NUMOUT" ? ys : [], outs: el.type==="NUMIN" ? ys : [], out: el.type==="NUMIN" };
+  return { w, h, ins: el.type==="NUMOUT" ? ys : [], outs: el.type==="NUMIN" ? ys : [], out: el.type==="NUMIN", minW, minH };
 }
 function geomOf(el){
   if(el.type==="NUMIN" || el.type==="NUMOUT") return numGeom(el);
@@ -467,8 +469,18 @@ function render(){
       const v = el.type==="NUMIN" ? ((el.v||0) & ((1<<k)-1)) : ((val[id]||[0])[0]||0);
       mk("rect",{x:-g.w/2,y:-g.h/2,width:g.w,height:g.h,rx:8,fill:"#fffbea",stroke:sel?"#185fa5":"#2c2c2a","stroke-width":sel?4:2.5},grp);
       const bin = v.toString(2).padStart(k,"0");
-      txt(grp,0,-8,bin,Math.max(14, Math.min(26, 200/k)),"#2c2c2a","700");
-      txt(grp,0,24,"= "+v,26,"#185fa5","800");
+      const sc = Math.min(2, Math.max(1, Math.min(g.w/Math.max(130,k*26+40), g.h/Math.max(120,k*40+20))));
+      if(el.type==="NUMIN"){
+        // каждый разряд — кнопка: щёлкнуть, чтобы переключить
+        const cw = Math.min(34*sc, (g.w-24)/k), ch = 34*sc, x0 = -cw*k/2, y0 = -ch/2 - 4*sc;
+        for(let j=0;j<k;j++){ const bi = k-1-j, on = (v>>bi)&1;
+          mk("rect",{x:x0+j*cw+2,y:y0,width:cw-4,height:ch,rx:5,fill:on?"var(--on)":"#fff",stroke:"#2c2c2a","stroke-width":1.5,"data-bit":id,"data-bi":bi,style:"cursor:pointer"},grp);
+          txt(grp,x0+j*cw+cw/2,y0+ch*0.72,String(on),Math.min(22*sc,cw*0.7),on?"#fff":"#2c2c2a","800").setAttribute("pointer-events","none"); }
+        txt(grp,0,y0+ch+26*sc,"= "+v,26*sc,"#185fa5","800");
+      } else {
+        txt(grp,0,-8*sc,bin,Math.max(14, Math.min(26*sc, g.w*1.5/k)),"#2c2c2a","700");
+        txt(grp,0,24*sc,"= "+v,26*sc,"#185fa5","800");
+      }
       // веса разрядов у портов
       const ys = el.type==="NUMIN" ? g.outs : g.ins;
       ys.forEach((dy,i)=> txt(grp, el.type==="NUMIN" ? g.w/2-6 : -g.w/2+6, dy+5, String(1<<i), 12, "#8a8780", "700", el.type==="NUMIN" ? "end" : "start"));
@@ -479,6 +491,10 @@ function render(){
         txt(grp,-g.w/2+55,-g.h/2+24,"+",18,"#2c2c2a","800").setAttribute("pointer-events","none");
       }
       if(el.label) txt(grp,0,-g.h/2-8,el.label,18,"#185fa5","700");
+      if(sel && selEls.size===1){
+        mk("path",{d:`M${g.w/2-4},${g.h/2-16} L${g.w/2-16},${g.h/2-4} M${g.w/2-4},${g.h/2-9} L${g.w/2-9},${g.h/2-4}`,stroke:"#185fa5","stroke-width":2,"pointer-events":"none"},grp);
+        mk("rect",{x:g.w/2-22,y:g.h/2-22,width:22,height:22,fill:"transparent",style:"cursor:nwse-resize","data-resize":id},grp);
+      }
     } else if(el.type==="LAMP"){
       const on = v0===1;
       if(on) mk("circle",{cx:0,cy:0,r:30,fill:"#ffd54f",opacity:0.35},grp);
@@ -661,6 +677,11 @@ svg.addEventListener("pointerdown", (e)=>{
   const t = tgt(e.target);
   if(inkMode && !(handMode || spaceDown || e.button===1)){ inkDown(e); return; }
   if(handMode || spaceDown || e.button===1){ drag = {kind:"pan", cx:e.clientX, cy:e.clientY}; svg.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+  if(t.dataset && t.dataset.bit){
+    const id = t.dataset.bit, el = S.els[id], bi = +t.dataset.bi;
+    if(el) store.set(["els",id], Object.assign({}, el, {v: (el.v||0) ^ (1<<bi)}));
+    selectOnly(id); render(); e.preventDefault(); return;
+  }
   if(t.dataset && (t.dataset.numup || t.dataset.numdn)){
     const id = t.dataset.numup || t.dataset.numdn, el = S.els[id];
     if(el){ const k = Math.min(8,Math.max(1,el.k||4)), m = 1<<k; const nv = ((el.v||0) + (t.dataset.numup ? 1 : -1) + m) % m; store.set(["els",id], Object.assign({}, el, {v:nv})); }
