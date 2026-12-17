@@ -72,7 +72,7 @@
 <body>
 <div id="app">
   <header>
-    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v31</small></h1>
+    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v32</small></h1>
     <select id="lang" title="Язык / Мова / Language"><option value="ru">RU</option><option value="uk">UA</option><option value="en">EN</option></select>
     <select id="symStyle" data-tt="symTip"><option value="ansi">ANSI</option><option value="iec" data-t="symIec">IEC</option></select>
     <button class="gate" data-add="INPUT" data-t="input">Вход</button>
@@ -950,12 +950,19 @@ document.getElementById("inkText").addEventListener("click", ()=> setInkMode(ink
 const inkInput = document.getElementById("inkInput");          // скрытое поле: только ловит набор
 const inkEd = document.getElementById("inkEd"), inkEdText = document.getElementById("inkEdText"), inkCaret = document.getElementById("inkCaret");
 let inkEdit = null; // {id|null, x, y}
-// редактор-«сетка»: курсор ходит и за концом строки, пробелы появляются только когда что-то напечатано дальше
-const ed = { L:[""], r:0, c:0, cw:10, lh:20 };
+// редактор-«сетка»: каждая строка — клетки; пустая клетка (null) — это не пробел.
+// Буква в пустую клетку просто встаёт туда; внутри слова — раздвигает буквы только до ближайшей пустой клетки.
+// Пробел появляется, только если нажат SPACE. В тексте пустая клетка хранится как неразрывный пробел (U+00A0).
+const EMPTY = "\u00A0";
+const ed = { L:[[]], r:0, c:0, cw:10, lh:20 };
 function textSize(w){ return w===2 ? 18 : w===10 ? 40 : 26; }
+const filled = v => v!==null && v!==undefined;
+function lineLen(l){ let n = l.length; while(n>0 && !filled(l[n-1])) n--; return n; }
+function edFromText(t){ return String(t).split("\n").map(line=> [...line].map(ch=> ch===EMPTY ? null : ch)); }
+function edToText(){ return ed.L.map(l=> l.slice(0, lineLen(l)).map(ch=> filled(ch) ? ch : EMPTY).join("")).join("\n"); }
 function edRender(){
-  inkEdText.textContent = ed.L.join("\n");
-  const rows = Math.max(ed.L.length, ed.r+1), cols = Math.max(...ed.L.map(l=>l.length), ed.c+1);
+  inkEdText.textContent = ed.L.map(l=> l.slice(0, lineLen(l)).map(ch=> filled(ch) ? ch : " ").join("")).join("\n");
+  const rows = Math.max(ed.L.length, ed.r+1), cols = Math.max(...ed.L.map(lineLen), ed.c+1);
   inkEdText.style.minWidth = Math.max(200, (cols+1)*ed.cw) + "px";
   inkEdText.style.minHeight = (rows*ed.lh) + "px";
   inkCaret.style.left = (6 + ed.c*ed.cw) + "px"; inkCaret.style.top = (2 + ed.r*ed.lh) + "px"; inkCaret.style.height = ed.lh + "px";
@@ -966,20 +973,22 @@ function edMeasure(){
   ed.cw = sp.getBoundingClientRect().width/10 || 10; inkEdText.removeChild(sp);
   ed.lh = parseFloat(getComputedStyle(inkEdText).fontSize)*1.2 || 20;
 }
+function edRow(){ while(ed.L.length <= ed.r) ed.L.push([]); return ed.L[ed.r]; }
+function edPutChar(ch){
+  const l = edRow();
+  if(!filled(l[ed.c])){ l[ed.c] = ch; }
+  else { let g = ed.c; while(filled(l[g])) g++; for(let k=g; k>ed.c; k--) l[k] = l[k-1]; l[ed.c] = ch; }   // раздвинуть до ближайшей пустой клетки
+  for(let k=0; k<l.length; k++) if(l[k]===undefined) l[k] = null;
+  ed.c++;
+}
+function edPullLeft(l, from){ let k = from; while(filled(l[k+1])){ l[k] = l[k+1]; k++; } l[k] = null; }   // сдвинуть слово влево до пустой клетки
 function edInsert(text){
-  const parts = text.replace(/\r/g,"").split("\n");
-  parts.forEach((part, i)=>{
-    if(i>0) edNewline();
-    while(ed.L.length <= ed.r) ed.L.push("");
-    let line = ed.L[ed.r]; if(ed.c > line.length) line = line.padEnd(ed.c, " ");
-    ed.L[ed.r] = line.slice(0, ed.c) + part + line.slice(ed.c); ed.c += part.length;
-  });
+  text.replace(/\r/g,"").split("\n").forEach((part,i)=>{ if(i>0) edNewline(); for(const ch of part) edPutChar(ch===EMPTY ? " " : ch); });
   edRender();
 }
 function edNewline(){
-  while(ed.L.length <= ed.r) ed.L.push("");
-  const line = ed.L[ed.r], k = Math.min(ed.c, line.length);
-  ed.L[ed.r] = line.slice(0,k); ed.L.splice(ed.r+1, 0, line.slice(k)); ed.r++; ed.c = 0;
+  const l = edRow(), k = ed.c;
+  ed.L[ed.r] = l.slice(0,k); ed.L.splice(ed.r+1, 0, l.slice(k)); ed.r++; ed.c = 0;
 }
 function openInkInput(x, y, id){
   const st = id ? S.ink[id] : null;
@@ -991,15 +1000,15 @@ function openInkInput(x, y, id){
   const fs = Math.max(12, size*scale);
   inkEd.style.left = (q.x - mr.left - 8) + "px"; inkEd.style.top = (q.y - mr.top - fs - 4) + "px";
   inkEdText.style.fontSize = fs + "px"; inkEd.style.color = st ? st.c : inkColor;
-  ed.L = st ? String(st.text).split("\n") : [""]; ed.r = ed.L.length-1; ed.c = ed.L[ed.r].length;
+  ed.L = st ? edFromText(st.text) : [[]]; ed.r = ed.L.length-1; ed.c = lineLen(ed.L[ed.r]);
   inkEd.style.display = "block"; edMeasure(); edRender();
   inkInput.value = ""; inkInput.focus();
 }
 function closeInkInput(save){
   if(!inkEdit) { inkEd.style.display="none"; return; }
-  const v = ed.L.join("\n").replace(/\n+$/,""), e = inkEdit; inkEdit = null; inkEd.style.display = "none"; if(document.activeElement===inkInput) inkInput.blur();
+  const v = edToText().replace(/\n+$/,""), e = inkEdit; inkEdit = null; inkEd.style.display = "none"; if(document.activeElement===inkInput) inkInput.blur();
   if(!save) return;
-  const empty = !v.trim();
+  const empty = !v.replace(/\u00A0/g,"").trim();
   if(e.id){
     const st = S.ink[e.id]; if(!st) return;
     if(empty) store.set(["ink", e.id], null); else if(v!==st.text) store.set(["ink", e.id], Object.assign({}, st, {text:v}));
@@ -1009,7 +1018,7 @@ inkInput.addEventListener("input", ()=>{ const t = inkInput.value; inkInput.valu
 inkInput.addEventListener("keydown", e=>{
   e.stopPropagation();
   if(e.isComposing) return;
-  const line = ed.L[ed.r] || "";
+  const l = ed.L[ed.r] || [];
   switch(e.key){
     case "Enter": if(e.shiftKey){ edNewline(); edRender(); } else closeInkInput(true); break;
     case "Escape": closeInkInput(false); break;
@@ -1018,17 +1027,18 @@ inkInput.addEventListener("keydown", e=>{
     case "ArrowUp": ed.r = Math.max(0, ed.r-1); edRender(); break;
     case "ArrowDown": ed.r = Math.min(100, ed.r+1); edRender(); break;
     case "Home": ed.c = 0; edRender(); break;
-    case "End": ed.c = line.length; edRender(); break;
+    case "End": ed.c = lineLen(l); edRender(); break;
     case "Backspace":
-      if(ed.c > line.length) ed.c--;                                   // за концом строки — просто шаг влево
-      else if(ed.c > 0){ ed.L[ed.r] = line.slice(0,ed.c-1) + line.slice(ed.c); ed.c--; }
-      else if(ed.r > 0 && ed.r < ed.L.length){ const pl = ed.L[ed.r-1].length; ed.L[ed.r-1] += line; ed.L.splice(ed.r,1); ed.r--; ed.c = pl; }
-      else if(ed.r > 0){ ed.r--; }
+      if(ed.c > 0){
+        if(filled(l[ed.c-1])) edPullLeft(l, ed.c-1);      // стереть букву, слово справа подтянуть
+        ed.c--;                                           // пустая клетка — просто шаг влево
+      } else if(ed.r > 0 && ed.r < ed.L.length){ const prev = ed.L[ed.r-1], pl = lineLen(prev); ed.L[ed.r-1] = prev.slice(0,pl).concat(l); ed.L.splice(ed.r,1); ed.r--; ed.c = pl; }
+      else if(ed.r > 0) ed.r--;
       edRender(); break;
     case "Delete":
       if(ed.r < ed.L.length){
-        if(ed.c < line.length) ed.L[ed.r] = line.slice(0,ed.c) + line.slice(ed.c+1);
-        else if(ed.r+1 < ed.L.length){ ed.L[ed.r] = line.padEnd(ed.c," ") + ed.L[ed.r+1]; ed.L.splice(ed.r+1,1); }
+        if(filled(l[ed.c])) edPullLeft(l, ed.c);
+        else if(ed.c >= lineLen(l) && ed.r+1 < ed.L.length){ const base = l.slice(0, ed.c); while(base.length < ed.c) base.push(null); ed.L[ed.r] = base.concat(ed.L[ed.r+1]); ed.L.splice(ed.r+1,1); }
       }
       edRender(); break;
     default: return;   // буквы и пробел придут через input
