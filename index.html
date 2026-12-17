@@ -44,7 +44,11 @@
   #inkTools.show { display:flex; }
   svg.pen { cursor:crosshair; }
   svg.erasing { cursor:cell; }
-  #inkInput { position:absolute; display:none; z-index:7; font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace; font-weight:700; border:2px solid #185fa5; border-radius:6px; padding:2px 6px; background:rgba(255,255,255,.95); min-width:200px; line-height:1.2; resize:none; overflow:hidden; white-space:pre; }
+  #inkEd { position:absolute; display:none; z-index:7; border:2px solid #185fa5; border-radius:6px; padding:2px 6px; background:rgba(255,255,255,.95); cursor:text; box-sizing:content-box; }
+  #inkEdText { margin:0; font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace; font-weight:700; line-height:1.2; white-space:pre; }
+  #inkCaret { position:absolute; width:2px; background:currentColor; animation:inkBlink 1s steps(1) infinite; pointer-events:none; }
+  @keyframes inkBlink { 50% { opacity:0; } }
+  #inkInput { position:absolute; left:0; top:0; width:1px; height:1px; opacity:0; border:0; padding:0; resize:none; overflow:hidden; }
   svg.texting { cursor:text; }
   #lang { font:inherit; font-size:13px; padding:4px 6px; border:1px solid var(--line); border-radius:8px; background:#fff; margin-right:6px; }
   #help { position:absolute; left:12px; right:190px; bottom:10px; font-size:12px; color:var(--mut); background:rgba(255,255,255,.85); padding:6px 10px; border-radius:8px; }
@@ -68,7 +72,7 @@
 <body>
 <div id="app">
   <header>
-    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v30</small></h1>
+    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v31</small></h1>
     <select id="lang" title="Язык / Мова / Language"><option value="ru">RU</option><option value="uk">UA</option><option value="en">EN</option></select>
     <select id="symStyle" data-tt="symTip"><option value="ansi">ANSI</option><option value="iec" data-t="symIec">IEC</option></select>
     <button class="gate" data-add="INPUT" data-t="input">Вход</button>
@@ -119,7 +123,7 @@
         <button id="inkClear" data-tt="inkClearTip">🗑</button>
       </span>
     </div>
-    <textarea id="inkInput" rows="1" maxlength="600" spellcheck="false"></textarea>
+    <div id="inkEd"><pre id="inkEdText"></pre><div id="inkCaret"></div><textarea id="inkInput" rows="1" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></div>
     <div id="zoombar">
       <button id="zIn" title="+">＋</button><button id="zOut" title="−">－</button><button id="zFit" data-tt="fitTip">⤢</button><button id="zHand" data-tt="handTip">✋</button>
     </div>
@@ -943,9 +947,40 @@ function setInkMode(m){
 }
 document.getElementById("inkPen").addEventListener("click", ()=> setInkMode(inkMode==="pen" ? null : "pen"));
 document.getElementById("inkText").addEventListener("click", ()=> setInkMode(inkMode==="text" ? null : "text"));
-const inkInput = document.getElementById("inkInput");
+const inkInput = document.getElementById("inkInput");          // скрытое поле: только ловит набор
+const inkEd = document.getElementById("inkEd"), inkEdText = document.getElementById("inkEdText"), inkCaret = document.getElementById("inkCaret");
 let inkEdit = null; // {id|null, x, y}
+// редактор-«сетка»: курсор ходит и за концом строки, пробелы появляются только когда что-то напечатано дальше
+const ed = { L:[""], r:0, c:0, cw:10, lh:20 };
 function textSize(w){ return w===2 ? 18 : w===10 ? 40 : 26; }
+function edRender(){
+  inkEdText.textContent = ed.L.join("\n");
+  const rows = Math.max(ed.L.length, ed.r+1), cols = Math.max(...ed.L.map(l=>l.length), ed.c+1);
+  inkEdText.style.minWidth = Math.max(200, (cols+1)*ed.cw) + "px";
+  inkEdText.style.minHeight = (rows*ed.lh) + "px";
+  inkCaret.style.left = (6 + ed.c*ed.cw) + "px"; inkCaret.style.top = (2 + ed.r*ed.lh) + "px"; inkCaret.style.height = ed.lh + "px";
+  inkInput.style.left = inkCaret.style.left; inkInput.style.top = inkCaret.style.top;
+}
+function edMeasure(){
+  const sp = document.createElement("span"); sp.textContent = "0000000000"; inkEdText.appendChild(sp);
+  ed.cw = sp.getBoundingClientRect().width/10 || 10; inkEdText.removeChild(sp);
+  ed.lh = parseFloat(getComputedStyle(inkEdText).fontSize)*1.2 || 20;
+}
+function edInsert(text){
+  const parts = text.replace(/\r/g,"").split("\n");
+  parts.forEach((part, i)=>{
+    if(i>0) edNewline();
+    while(ed.L.length <= ed.r) ed.L.push("");
+    let line = ed.L[ed.r]; if(ed.c > line.length) line = line.padEnd(ed.c, " ");
+    ed.L[ed.r] = line.slice(0, ed.c) + part + line.slice(ed.c); ed.c += part.length;
+  });
+  edRender();
+}
+function edNewline(){
+  while(ed.L.length <= ed.r) ed.L.push("");
+  const line = ed.L[ed.r], k = Math.min(ed.c, line.length);
+  ed.L[ed.r] = line.slice(0,k); ed.L.splice(ed.r+1, 0, line.slice(k)); ed.r++; ed.c = 0;
+}
 function openInkInput(x, y, id){
   const st = id ? S.ink[id] : null;
   inkEdit = {id, x, y};
@@ -953,23 +988,60 @@ function openInkInput(x, y, id){
   const mr = document.getElementById("main").getBoundingClientRect();
   const size = st ? st.s : textSize(inkWidth);
   const scale = (svg.getBoundingClientRect().width||1) / view.w;
-  inkInput.style.left = (q.x - mr.left - 8) + "px"; inkInput.style.top = (q.y - mr.top - size*scale - 6) + "px";
-  inkInput.style.fontSize = Math.max(12, size*scale) + "px"; inkInput.style.color = st ? st.c : inkColor;
-  inkInput.value = st ? st.text : ""; inkInput.style.display = "block"; fitInkInput();
-  inkInput.focus(); const L = inkInput.value.length; inkInput.setSelectionRange(L, L);
+  const fs = Math.max(12, size*scale);
+  inkEd.style.left = (q.x - mr.left - 8) + "px"; inkEd.style.top = (q.y - mr.top - fs - 4) + "px";
+  inkEdText.style.fontSize = fs + "px"; inkEd.style.color = st ? st.c : inkColor;
+  ed.L = st ? String(st.text).split("\n") : [""]; ed.r = ed.L.length-1; ed.c = ed.L[ed.r].length;
+  inkEd.style.display = "block"; edMeasure(); edRender();
+  inkInput.value = ""; inkInput.focus();
 }
 function closeInkInput(save){
-  if(!inkEdit) { inkInput.style.display="none"; return; }
-  const v = inkInput.value.replace(/\s+$/,"").replace(/^\n+/,""), e = inkEdit; inkEdit = null; inkInput.style.display = "none"; if(document.activeElement===inkInput) inkInput.blur();
+  if(!inkEdit) { inkEd.style.display="none"; return; }
+  const v = ed.L.join("\n").replace(/\n+$/,""), e = inkEdit; inkEdit = null; inkEd.style.display = "none"; if(document.activeElement===inkInput) inkInput.blur();
   if(!save) return;
+  const empty = !v.trim();
   if(e.id){
     const st = S.ink[e.id]; if(!st) return;
-    if(!v) store.set(["ink", e.id], null); else if(v!==st.text) store.set(["ink", e.id], Object.assign({}, st, {text:v}));
-  } else if(v){ store.set(["ink", newId()], {t:"text", x:Math.round(e.x), y:Math.round(e.y), text:v, c:inkColor, s:textSize(inkWidth), by:myName}); }
+    if(empty) store.set(["ink", e.id], null); else if(v!==st.text) store.set(["ink", e.id], Object.assign({}, st, {text:v}));
+  } else if(!empty){ store.set(["ink", newId()], {t:"text", x:Math.round(e.x), y:Math.round(e.y), text:v, c:inkColor, s:textSize(inkWidth), by:myName}); }
 }
-function fitInkInput(){ inkInput.rows = Math.max(1, inkInput.value.split("\n").length); inkInput.style.width = "auto"; inkInput.style.width = Math.max(200, inkInput.scrollWidth + 12) + "px"; }
-inkInput.addEventListener("input", fitInkInput);
-inkInput.addEventListener("keydown", e=>{ if(e.key==="Enter" && !e.shiftKey){ closeInkInput(true); e.preventDefault(); } else if(e.key==="Escape"){ closeInkInput(false); e.preventDefault(); } e.stopPropagation(); });
+inkInput.addEventListener("input", ()=>{ const t = inkInput.value; inkInput.value = ""; if(t) edInsert(t); });
+inkInput.addEventListener("keydown", e=>{
+  e.stopPropagation();
+  if(e.isComposing) return;
+  const line = ed.L[ed.r] || "";
+  switch(e.key){
+    case "Enter": if(e.shiftKey){ edNewline(); edRender(); } else closeInkInput(true); break;
+    case "Escape": closeInkInput(false); break;
+    case "ArrowLeft": ed.c = Math.max(0, ed.c-1); edRender(); break;
+    case "ArrowRight": ed.c = Math.min(200, ed.c+1); edRender(); break;
+    case "ArrowUp": ed.r = Math.max(0, ed.r-1); edRender(); break;
+    case "ArrowDown": ed.r = Math.min(100, ed.r+1); edRender(); break;
+    case "Home": ed.c = 0; edRender(); break;
+    case "End": ed.c = line.length; edRender(); break;
+    case "Backspace":
+      if(ed.c > line.length) ed.c--;                                   // за концом строки — просто шаг влево
+      else if(ed.c > 0){ ed.L[ed.r] = line.slice(0,ed.c-1) + line.slice(ed.c); ed.c--; }
+      else if(ed.r > 0 && ed.r < ed.L.length){ const pl = ed.L[ed.r-1].length; ed.L[ed.r-1] += line; ed.L.splice(ed.r,1); ed.r--; ed.c = pl; }
+      else if(ed.r > 0){ ed.r--; }
+      edRender(); break;
+    case "Delete":
+      if(ed.r < ed.L.length){
+        if(ed.c < line.length) ed.L[ed.r] = line.slice(0,ed.c) + line.slice(ed.c+1);
+        else if(ed.r+1 < ed.L.length){ ed.L[ed.r] = line.padEnd(ed.c," ") + ed.L[ed.r+1]; ed.L.splice(ed.r+1,1); }
+      }
+      edRender(); break;
+    default: return;   // буквы и пробел придут через input
+  }
+  e.preventDefault();
+});
+inkEd.addEventListener("mousedown", e=>{
+  e.preventDefault();
+  const rc = inkEdText.getBoundingClientRect();
+  ed.r = Math.max(0, Math.min(100, Math.floor((e.clientY - rc.top)/ed.lh)));
+  ed.c = Math.max(0, Math.min(200, Math.round((e.clientX - rc.left)/ed.cw)));
+  edRender(); inkInput.focus();
+});
 inkInput.addEventListener("blur", ()=> closeInkInput(true));
 document.getElementById("inkErase").addEventListener("click", ()=> setInkMode(inkMode==="erase" ? "pen" : "erase"));
 document.querySelectorAll(".inkc").forEach(b=> b.addEventListener("click", ()=>{ inkColor = b.dataset.c; setInkMode(inkMode==="text" ? "text" : "pen"); }));
