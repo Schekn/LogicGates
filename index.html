@@ -42,7 +42,7 @@
 <body>
 <div id="app">
   <header>
-    <h1>Логический конструктор <small style="font-weight:400;color:#999">v6</small></h1>
+    <h1>Логический конструктор <small style="font-weight:400;color:#999">v7</small></h1>
     <button class="gate" data-add="INPUT">Вход</button>
     <button class="gate" data-add="OUTPUT">Выход</button>
     <div class="sep"></div>
@@ -204,9 +204,9 @@ const GEOM = {
   INPUT:  { w:44, h:44, ins:[], out:true },
   OUTPUT: { w:44, h:44, ins:[0], out:false },
   NOT:    { w:70, h:50, ins:[0], out:true },
-  AND:    { w:80, h:60, ins:[-15,15], out:true },
-  OR:     { w:80, h:60, ins:[-15,15], out:true },
-  XOR:    { w:80, h:60, ins:[-15,15], out:true },
+  AND:    { w:80, h:60, ins:[-20,20], out:true },
+  OR:     { w:80, h:60, ins:[-20,20], out:true },
+  XOR:    { w:80, h:60, ins:[-20,20], out:true },
 };
 GEOM.LAMP = { w:44, h:44, ins:[0], out:false };
 function blockDef(el){ return el && el.type==="BLOCK" ? S.blocks[el.bid] : null; }
@@ -215,7 +215,7 @@ function geomOf(el){
   const b = blockDef(el); if(!b) return null;
   const ni=(b.inputs||[]).length, no=(b.outputs||[]).length, n=Math.max(ni,no,1);
   const h = n*40+30, step=40;
-  const ys = k => Array.from({length:k},(_,i)=> -((k-1)*step)/2 + i*step + 10);
+  const ys = k => Array.from({length:k},(_,i)=> -((k-1)*step)/2 + i*step + 20);
   return { w:130, h, ins: ys(ni), outs: ys(no), out: no>0 };
 }
 function inPort(el,i){ const g=geomOf(el); return { x: el.x - g.w/2 - 14, y: el.y + g.ins[i] }; }
