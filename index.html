@@ -68,7 +68,7 @@
 <body>
 <div id="app">
   <header>
-    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v18</small></h1>
+    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v19</small></h1>
     <select id="lang" title="Язык / Мова / Language"><option value="ru">RU</option><option value="uk">UA</option><option value="en">EN</option></select>
     <select id="symStyle" data-tt="symTip"><option value="ansi">ANSI</option><option value="iec">IEC / ГОСТ</option></select>
     <button class="gate" data-add="INPUT" data-t="input">Вход</button>
@@ -229,7 +229,9 @@ document.getElementById("lang").addEventListener("change", e=> setLang(e.target.
 document.querySelectorAll(".jl").forEach(b=> b.addEventListener("click", ()=>{ setLang(b.dataset.l); document.getElementById("nameInput").focus(); }));
 applyLang();
 const ROOM = (new URLSearchParams(location.search).get("room") || "class").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,32) || "class";
-const ME = Math.random().toString(36).slice(2,10);
+const ME = (function(){ // одна и та же метка для вкладки, чтобы после перезагрузки не оставался «старый» курсор
+  try { let id = sessionStorage.getItem("logic-me"); if(!id){ id = Math.random().toString(36).slice(2,10); sessionStorage.setItem("logic-me", id); } return id; }
+  catch(e){ return Math.random().toString(36).slice(2,10); } })();
 const COLORS = ["#e4572e","#17a2b8","#8e44ad","#f39c12","#2e86de","#c0392b","#16a085","#d35400","#6c5ce7","#e84393"];
 const MYCOLOR = COLORS[Math.floor(Math.random()*COLORS.length)];
 let myName = "";
@@ -475,7 +477,7 @@ function render(){
   const peopleEl = document.getElementById("people"); peopleEl.textContent = "";
   const who = {};
   for(const [cid,c] of Object.entries(S.cursors||{})){
-    if(!c || (c.t && now-c.t > 5*60*1000)) continue;
+    if(!c || !c.t || now-c.t > 70*1000) continue;
     who[cid] = c;
     if(cid===ME) continue;
     const g = mk("g",{transform:`translate(${c.x},${c.y})`},gC);
@@ -1116,6 +1118,12 @@ document.getElementById("joinForm").addEventListener("submit",(e)=>{
   onLangChange = ()=>{ showConn(); const bb=document.getElementById("blockBtns"); bb.dataset.key=""; render(); };
   store.subscribe(d=>{ S.els=d.els||{}; S.wires=d.wires||{}; S.cursors=d.cursors||{}; S.blocks=d.blocks||{}; S.ink=d.ink||{}; render(); });
   setInterval(render, 5000); // refresh stale cursors
+  // «я тут»: раз в 20 с обновляем свою отметку времени, даже если мышь не двигается
+  setInterval(()=>{ if(myName){ const c = S.cursors[ME] || {}; store.set(["cursors",ME], Object.assign({name:myName, color:MYCOLOR, x:-100, y:-100}, c, {t:Date.now()})); } }, 20000);
+  // убрать свой курсор при закрытии вкладки
+  window.addEventListener("pagehide", ()=>{ try { store.set(["cursors",ME], null); } catch(e){} });
+  // подчистить чужие «мёртвые» курсоры (старше 2 минут)
+  setTimeout(()=>{ const now = Date.now(); for(const [cid,c] of Object.entries(S.cursors||{})) if(cid!==ME && (!c || !c.t || now-c.t > 120000)) store.set(["cursors",cid], null); }, 3000);
   applyView();
   document.getElementById("nameInput").focus();
 })();
