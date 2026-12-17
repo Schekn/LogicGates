@@ -68,7 +68,7 @@
 <body>
 <div id="app">
   <header>
-    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v27</small></h1>
+    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v28</small></h1>
     <select id="lang" title="Язык / Мова / Language"><option value="ru">RU</option><option value="uk">UA</option><option value="en">EN</option></select>
     <select id="symStyle" data-tt="symTip"><option value="ansi">ANSI</option><option value="iec">IEC / ГОСТ</option></select>
     <button class="gate" data-add="INPUT" data-t="input">Вход</button>
@@ -572,10 +572,14 @@ function routeOf(w, p, q){
   const ds = (ea && ea.flip) ? -1 : 1;   // куда смотрит выход
   const dt = (eb && eb.flip) ? -1 : 1;   // с какой стороны провод входит во вход
   const cl = (v, lo, hi)=> Math.min(Math.max(v, Math.min(lo,hi)), Math.max(lo,hi));
-  const fwd = ds===dt && (q.x - p.x)*ds > 40;
+  // где может стоять единственная вертикаль: справа от выхода, если он смотрит вправо, и т.д.
+  let lo = -Infinity, hi = Infinity;
+  if(ds>0) lo = Math.max(lo, p.x+12); else hi = Math.min(hi, p.x-12);
+  if(dt>0) hi = Math.min(hi, q.x-12); else lo = Math.max(lo, q.x+12);
+  const fwd = lo <= hi;   // хватает одной вертикали — провод из трёх отрезков
   if(fwd){
-    let mx = (w.midX!==undefined) ? w.midX : (p.x+q.x)/2;
-    mx = cl(mx, p.x+ds*12, q.x-dt*12);
+    const def = (isFinite(lo) && isFinite(hi)) ? (lo+hi)/2 : isFinite(lo) ? lo+8 : hi-8;
+    const mx = cl((w.midX!==undefined) ? w.midX : def, isFinite(lo) ? lo : -1e6, isFinite(hi) ? hi : 1e6);
     return { fwd, mx, d:`M${p.x},${p.y} H${mx} V${q.y} H${q.x}` };
   }
   const my = (w.midY!==undefined) ? w.midY : (p.y+q.y)/2;
