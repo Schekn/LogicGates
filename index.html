@@ -72,7 +72,7 @@
 <body>
 <div id="app">
   <header>
-    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v32</small></h1>
+    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v33</small></h1>
     <select id="lang" title="Язык / Мова / Language"><option value="ru">RU</option><option value="uk">UA</option><option value="en">EN</option></select>
     <select id="symStyle" data-tt="symTip"><option value="ansi">ANSI</option><option value="iec" data-t="symIec">IEC</option></select>
     <button class="gate" data-add="INPUT" data-t="input">Вход</button>
@@ -426,11 +426,12 @@ function render(){
   if(trOpen) renderTransistors(val);
   gW.textContent = ""; gE.textContent = ""; const gH = document.getElementById("hl"); gH.textContent = "";
   // wires
+  lastAuto = computeAutoRoutes();
   for(const [wid,w] of Object.entries(S.wires)){
     const a=S.els[w.from], b=S.els[w.to]; if(!a||!b) continue;
     const ga=geomOf(a), gb=geomOf(b); if(!ga||!gb||gb.ins[w.port]===undefined||ga.outs[w.fromPort||0]===undefined) continue;
     const p=outPort(a,w.fromPort||0), q=inPort(b,w.port);
-    const rt = routeOf(w, p, q), d = rt.d;
+    const rt = routeOf(w, p, q, lastAuto[wid]), d = rt.d;
     const on = (val[w.from]||[0])[w.fromPort||0]===1;
     const sel = selWire===wid;
     if(drag && (drag.kind==="moveTo"||drag.kind==="moveFrom") && drag.wid===wid) continue;
@@ -569,7 +570,8 @@ function render(){
 }
 
 /* ---------- маршрут провода ---------- */
-function routeOf(w, p, q){
+function routeOf(w, p, q, auto){
+  auto = auto || {};
   const ea = S.els[w.from], eb = S.els[w.to];
   const ds = (ea && ea.flip) ? -1 : 1;   // куда смотрит выход
   const dt = (eb && eb.flip) ? -1 : 1;   // с какой стороны провод входит во вход
@@ -581,13 +583,59 @@ function routeOf(w, p, q){
   const fwd = lo <= hi;   // хватает одной вертикали — провод из трёх отрезков
   if(fwd){
     const def = (isFinite(lo) && isFinite(hi)) ? (lo+hi)/2 : isFinite(lo) ? lo+8 : hi-8;
-    const mx = cl((w.midX!==undefined) ? w.midX : def, isFinite(lo) ? lo : -1e6, isFinite(hi) ? hi : 1e6);
-    return { fwd, mx, d:`M${p.x},${p.y} H${mx} V${q.y} H${q.x}` };
+    const mx = cl((w.midX!==undefined) ? w.midX : (auto.mx!==undefined ? auto.mx : def), isFinite(lo) ? lo : -1e6, isFinite(hi) ? hi : 1e6);
+    return { fwd, mx, lo, hi, def, ds, dt, d:`M${p.x},${p.y} H${mx} V${q.y} H${q.x}` };
   }
-  const my = (w.midY!==undefined) ? w.midY : (p.y+q.y)/2;
-  let x1 = (w.bx1!==undefined) ? w.bx1 : p.x+ds*20; x1 = ds>0 ? Math.max(x1, p.x+12) : Math.min(x1, p.x-12);
-  let x2 = (w.bx2!==undefined) ? w.bx2 : q.x-dt*20; x2 = dt>0 ? Math.min(x2, q.x-12) : Math.max(x2, q.x+12);
-  return { fwd, my, x1, x2, d:`M${p.x},${p.y} H${x1} V${my} H${x2} V${q.y} H${q.x}` };
+  const my = (w.midY!==undefined) ? w.midY : (auto.my!==undefined ? auto.my : (p.y+q.y)/2);
+  let x1 = (w.bx1!==undefined) ? w.bx1 : (auto.x1!==undefined ? auto.x1 : p.x+ds*20); x1 = ds>0 ? Math.max(x1, p.x+12) : Math.min(x1, p.x-12);
+  let x2 = (w.bx2!==undefined) ? w.bx2 : (auto.x2!==undefined ? auto.x2 : q.x-dt*20); x2 = dt>0 ? Math.min(x2, q.x-12) : Math.max(x2, q.x+12);
+  return { fwd, my, x1, x2, ds, dt, d:`M${p.x},${p.y} H${x1} V${my} H${x2} V${q.y} H${q.x}` };
+}
+// Раскладка по умолчанию: провода разных сигналов не ложатся друг на друга.
+// Провода одного сигнала (с одного выхода) могут идти вместе — это одна «ветка».
+let lastAuto = {};
+function computeAutoRoutes(){
+  const V = [], H = [], auto = {};
+  const ov = (a1,a2,b1,b2)=> Math.min(a1,a2) <= Math.max(b1,b2)+4 && Math.min(b1,b2) <= Math.max(a1,a2)+4;
+  const vBusy = (x,y1,y2,net)=> V.some(v=> v.net!==net && Math.abs(v.x-x)<14 && ov(y1,y2,v.y1,v.y2));
+  const hBusy = (y,x1,x2,net)=> H.some(h=> h.net!==net && Math.abs(h.y-y)<14 && ov(x1,x2,h.x1,h.x2));
+  const addRoute = (rt,p,q,net)=>{
+    if(rt.fwd){ H.push({y:p.y,x1:p.x,x2:rt.mx,net}); V.push({x:rt.mx,y1:p.y,y2:q.y,net}); H.push({y:q.y,x1:rt.mx,x2:q.x,net}); }
+    else { H.push({y:p.y,x1:p.x,x2:rt.x1,net}); V.push({x:rt.x1,y1:p.y,y2:rt.my,net}); H.push({y:rt.my,x1:rt.x1,x2:rt.x2,net}); V.push({x:rt.x2,y1:rt.my,y2:q.y,net}); H.push({y:q.y,x1:rt.x2,x2:q.x,net}); }
+  };
+  const list = [];
+  for(const [wid,w] of Object.entries(S.wires)){
+    const a=S.els[w.from], b=S.els[w.to]; if(!a||!b) continue;
+    const ga=geomOf(a), gb=geomOf(b); if(!ga||!gb||gb.ins[w.port]===undefined||ga.outs[w.fromPort||0]===undefined) continue;
+    const p=outPort(a,w.fromPort||0), q=inPort(b,w.port), net = w.from+":"+(w.fromPort||0);
+    const manual = w.midX!==undefined || w.midY!==undefined || w.bx1!==undefined || w.bx2!==undefined;
+    list.push({wid,w,p,q,net,manual});
+  }
+  // сначала то, что уже стоит на месте: ручные провода и прямые
+  for(const it of list){ const rt = routeOf(it.w,it.p,it.q); if(it.manual || (rt.fwd && it.p.y===it.q.y)){ addRoute(rt,it.p,it.q,it.net); it.done = true; } }
+  list.sort((u,v)=> u.wid < v.wid ? -1 : 1);
+  const steps = [0,20,-20,40,-40,60,-60,80,-80,100,-100,120,-120];
+  for(const it of list){
+    if(it.done) continue;
+    const base = routeOf(it.w,it.p,it.q);
+    if(base.fwd){
+      let pick = base.mx;
+      for(const d of steps){
+        const x = base.def + d;
+        if((isFinite(base.lo) && x < base.lo) || (isFinite(base.hi) && x > base.hi)) continue;
+        if(!vBusy(x, it.p.y, it.q.y, it.net)){ pick = x; break; }
+      }
+      auto[it.wid] = {mx:pick};
+    } else {
+      const a = {};
+      for(let k=0;k<9;k++){ const x = it.p.x + base.ds*(20+20*k); if(!vBusy(x, it.p.y, base.my, it.net)){ a.x1 = x; break; } }
+      for(let k=0;k<9;k++){ const x = it.q.x - base.dt*(20+20*k); if(!vBusy(x, base.my, it.q.y, it.net)){ a.x2 = x; break; } }
+      for(const d of steps){ const y = (it.p.y+it.q.y)/2 + d; if(!hBusy(y, a.x1!==undefined?a.x1:base.x1, a.x2!==undefined?a.x2:base.x2, it.net)){ a.my = y; break; } }
+      auto[it.wid] = a;
+    }
+    addRoute(routeOf(it.w,it.p,it.q,auto[it.wid]), it.p, it.q, it.net);
+  }
+  return auto;
 }
 
 /* ---------- helpers ---------- */
@@ -740,7 +788,7 @@ svg.addEventListener("pointerdown", (e)=>{
     selEls = new Set(); selInk = new Set(); selWire = t.dataset.wire;
     drag = {kind:"wireMove", id:t.dataset.wire, sx:p.x, sy:p.y, moved:false};
     { const w = S.wires[t.dataset.wire], a = w && S.els[w.from], b2 = w && S.els[w.to];
-      if(a && b2){ const rt = routeOf(w, outPort(a,w.fromPort||0), inPort(b2,w.port));
+      if(a && b2){ const rt = routeOf(w, outPort(a,w.fromPort||0), inPort(b2,w.port), lastAuto[t.dataset.wire]);
         if(rt.fwd) drag.seg = "mx";
         else { const c = [["x1",Math.abs(p.x-rt.x1)],["x2",Math.abs(p.x-rt.x2)],["my",Math.abs(p.y-rt.my)]].sort((u,v)=>u[1]-v[1]); drag.seg = c[0][0]; } } }
     svg.setPointerCapture(e.pointerId); render(); e.preventDefault(); return;
