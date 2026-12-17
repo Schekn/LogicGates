@@ -42,7 +42,7 @@
 <body>
 <div id="app">
   <header>
-    <h1>Логический конструктор <small style="font-weight:400;color:#999">v5</small></h1>
+    <h1>Логический конструктор <small style="font-weight:400;color:#999">v6</small></h1>
     <button class="gate" data-add="INPUT">Вход</button>
     <button class="gate" data-add="OUTPUT">Выход</button>
     <div class="sep"></div>
@@ -81,7 +81,7 @@
       Название: <input id="blockName" maxlength="14" placeholder="Полусумматор"><br>
       <button id="blockOk">Сохранить блок</button> <button id="blockCancel">Отмена</button>
     </div>
-    <div id="help">Тяните элемент, чтобы двигать. Провод: от выхода (справа) к входу (слева). Щелчок по входу переключает 0/1. Несколько элементов: обвести рамкой на пустом месте или щёлкать с Shift. Delete — удалить, ⌘/Ctrl+D — копия.</div>
+    <div id="help">Тяните элемент, чтобы двигать. Провод: от выхода (справа) к входу (слева). Щелчок по входу переключает 0/1. Провод можно тянуть мышкой, чтобы сдвинуть его изгиб. Несколько элементов: обвести рамкой на пустом месте или щёлкать с Shift. Delete — удалить, ⌘/Ctrl+D — копия.</div>
   </div>
 </div>
 <div id="join">
@@ -290,8 +290,11 @@ function render(){
     const a=S.els[w.from], b=S.els[w.to]; if(!a||!b) continue;
     const ga=geomOf(a), gb=geomOf(b); if(!ga||!gb||gb.ins[w.port]===undefined||ga.outs[w.fromPort||0]===undefined) continue;
     const p=outPort(a,w.fromPort||0), q=inPort(b,w.port);
-    const mx = Math.max(p.x+20, (p.x+q.x)/2);
-    const d = (q.x > p.x+40) ? `M${p.x},${p.y} H${mx} V${q.y} H${q.x}` : `M${p.x},${p.y} H${p.x+20} V${(p.y+q.y)/2} H${q.x-20} V${q.y} H${q.x}`;
+    const fwd = q.x > p.x+40;
+    let mx = (w.midX!==undefined) ? w.midX : (p.x+q.x)/2;
+    mx = Math.min(Math.max(mx, p.x+12), q.x-12);
+    const my = (w.midY!==undefined) ? w.midY : (p.y+q.y)/2;
+    const d = fwd ? `M${p.x},${p.y} H${mx} V${q.y} H${q.x}` : `M${p.x},${p.y} H${p.x+20} V${my} H${q.x-20} V${q.y} H${q.x}`;
     const on = (val[w.from]||[0])[w.fromPort||0]===1;
     const sel = selWire===wid;
     mk("path",{d,fill:"none",stroke:"transparent","stroke-width":16,class:"wire","data-wire":wid},gW);
@@ -416,7 +419,11 @@ svg.addEventListener("pointerdown", (e)=>{
   if(t.dataset && t.dataset.out){ drag = {kind:"wire", from:t.dataset.out, fromPort:+(t.dataset.oport||0)}; svg.setPointerCapture(e.pointerId); e.preventDefault(); return; }
   if(t.dataset && t.dataset.in){ // drag from input port backwards: start wire into this input
     drag = {kind:"wireBack", to:t.dataset.in, port:+t.dataset.port}; svg.setPointerCapture(e.pointerId); e.preventDefault(); return; }
-  if(t.dataset && t.dataset.wire){ selEls = new Set(); selWire = t.dataset.wire; render(); return; }
+  if(t.dataset && t.dataset.wire){
+    selEls = new Set(); selWire = t.dataset.wire;
+    drag = {kind:"wireMove", id:t.dataset.wire, sx:p.x, sy:p.y, moved:false};
+    svg.setPointerCapture(e.pointerId); render(); e.preventDefault(); return;
+  }
   const g = t.closest && t.closest("[data-el]");
   const multi = e.shiftKey || e.metaKey || e.ctrlKey;
   if(g){
@@ -448,6 +455,15 @@ svg.addEventListener("pointermove", (e)=>{
       const nx = st.x+dx, ny = st.y+dy;
       if(nx!==el.x || ny!==el.y) store.set(["els",sid], Object.assign({}, el, {x:nx, y:ny}));
     }
+  } else if(drag.kind==="wireMove"){
+    const w = S.wires[drag.id]; if(!w) { drag=null; return; }
+    if(Math.abs(p.x-drag.sx)+Math.abs(p.y-drag.sy) > 4) drag.moved = true;
+    if(!drag.moved) return;
+    const a=S.els[w.from], b=S.els[w.to]; if(!a||!b) return;
+    const P=outPort(a,w.fromPort||0), Q=inPort(b,w.port);
+    const upd = Object.assign({}, w);
+    if(Q.x > P.x+40) upd.midX = snap(p.x); else upd.midY = snap(p.y);
+    if(upd.midX!==w.midX || upd.midY!==w.midY) store.set(["wires",drag.id], upd);
   } else if(drag.kind==="box"){
     const x1=Math.min(drag.sx,p.x), x2=Math.max(drag.sx,p.x), y1=Math.min(drag.sy,p.y), y2=Math.max(drag.sy,p.y);
     const r = document.getElementById("selbox");
