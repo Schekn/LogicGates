@@ -68,7 +68,7 @@
 <body>
 <div id="app">
   <header>
-    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v26</small></h1>
+    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v27</small></h1>
     <select id="lang" title="Язык / Мова / Language"><option value="ru">RU</option><option value="uk">UA</option><option value="en">EN</option></select>
     <select id="symStyle" data-tt="symTip"><option value="ansi">ANSI</option><option value="iec">IEC / ГОСТ</option></select>
     <button class="gate" data-add="INPUT" data-t="input">Вход</button>
@@ -88,6 +88,7 @@
     <button id="btnTemplate" data-tt="templateTip" data-t="template">Заготовка полусумматора</button>
     <button id="btnUndo" data-tt="undoTip" disabled>↶</button><button id="btnRedo" data-tt="redoTip" disabled>↷</button>
     <button id="btnTr" data-t="trBtn" data-tt="trTip">⚙ Транзисторы</button>
+    <button id="btnFlip" data-t="flip" data-tt="flipTip">⇋ Отразить</button>
     <button id="btnDup" title="Ctrl/⌘ + D" data-t="dup">Копия выбранного</button>
     <button id="btnDelete" data-t="del">Удалить выбранное</button>
     <span id="selInfo" style="font-size:13px;color:#185fa5"></span>
@@ -184,7 +185,7 @@ const I18N = {
     fromSel:"Из выбранных элементов. ", fromAll:"Из всей схемы. ", ins:"Входы: ", outs:" · Выходы: ", none:"нет",
     needIO:" — нужен хотя бы один вход и один выход", placeBlock:"Поставить блок на поле", delBlock:"Удалить блок из списка", sure:"точно?",
     online:"● на связи · комната «{r}»", connecting:"○ подключаюсь к серверу…", local:"локальный режим (конфиг не задан)",
-    fbFail:"⚠ Firebase не загрузился: ", notLoaded:"не скачался ", workLocal:" — работаю локально", pageTitle:"Логический конструктор — общий класс", trTotal:"Всего транзисторов в выбранном: ", textTip:"Текст: щёлкнуть на поле и написать (Shift+Enter — новая строка, Enter — готово); щёлкнуть по надписи — изменить, тянуть — переместить", penTip:"Карандаш: рисовать поверх схемы", thickTip:"Толщина линии", eraseTip:"Ластик: щёлкнуть по линии, чтобы стереть", inkClearTip:"Стереть все рисунки", inkClearSure:"Нажми ещё раз, чтобы стереть все рисунки", trBtn:"⚙ Транзисторы", trTip:"Показать выбранные вентили на транзисторах", trTitle:"Как это устроено внутри", trNone:"Выберите на поле один или несколько вентилей (И, ИЛИ, XOR, НЕ) — здесь появится их схема на транзисторах.", trLegend:"Зелёный транзистор — открыт (ток проходит), серый — закрыт. n-транзистор открывается плюсом (1), p-транзистор (с кружком) — нулём (0). Лампочка горит = на выходе 1.", trBlock:"Блок «{n}» состоит из других вентилей — выберите их внутри исходной схемы.", trAND:"Элемент И: два n-транзистора последовательно", trOR:"Элемент ИЛИ: два n-транзистора параллельно", trNOT:"Элемент НЕ: один p-транзистор", trXOR:"Элемент XOR: 4 транзистора (2 p и 2 n)", trInv:"инверторы", trCount:"транзисторов: ", undoTip:"Отменить (⌘/Ctrl+Z)", redoTip:"Вернуть (⇧⌘Z / Ctrl+Y)", symTip:"Вид значков: американский (ANSI) или прямоугольники (IEC / ГОСТ)", fitTip:"Показать всю схему", handTip:"Режим «рука»: тянуть поле (или пробел + тянуть)", help2:" Колесо/два пальца — двигать поле, щипок или Ctrl+колесо — масштаб, пробел + тянуть — двигать поле." },
+    fbFail:"⚠ Firebase не загрузился: ", notLoaded:"не скачался ", workLocal:" — работаю локально", pageTitle:"Логический конструктор — общий класс", flip:"⇋ Отразить", flipTip:"Отразить выбранные элементы зеркально: входы справа, выходы слева (клавиша F)", trTotal:"Всего транзисторов в выбранном: ", textTip:"Текст: щёлкнуть на поле и написать (Shift+Enter — новая строка, Enter — готово); щёлкнуть по надписи — изменить, тянуть — переместить", penTip:"Карандаш: рисовать поверх схемы", thickTip:"Толщина линии", eraseTip:"Ластик: щёлкнуть по линии, чтобы стереть", inkClearTip:"Стереть все рисунки", inkClearSure:"Нажми ещё раз, чтобы стереть все рисунки", trBtn:"⚙ Транзисторы", trTip:"Показать выбранные вентили на транзисторах", trTitle:"Как это устроено внутри", trNone:"Выберите на поле один или несколько вентилей (И, ИЛИ, XOR, НЕ) — здесь появится их схема на транзисторах.", trLegend:"Зелёный транзистор — открыт (ток проходит), серый — закрыт. n-транзистор открывается плюсом (1), p-транзистор (с кружком) — нулём (0). Лампочка горит = на выходе 1.", trBlock:"Блок «{n}» состоит из других вентилей — выберите их внутри исходной схемы.", trAND:"Элемент И: два n-транзистора последовательно", trOR:"Элемент ИЛИ: два n-транзистора параллельно", trNOT:"Элемент НЕ: один p-транзистор", trXOR:"Элемент XOR: 4 транзистора (2 p и 2 n)", trInv:"инверторы", trCount:"транзисторов: ", undoTip:"Отменить (⌘/Ctrl+Z)", redoTip:"Вернуть (⇧⌘Z / Ctrl+Y)", symTip:"Вид значков: американский (ANSI) или прямоугольники (IEC / ГОСТ)", fitTip:"Показать всю схему", handTip:"Режим «рука»: тянуть поле (или пробел + тянуть)", help2:" Колесо/два пальца — двигать поле, щипок или Ctrl+колесо — масштаб, пробел + тянуть — двигать поле." },
   uk: { title:"Логічний конструктор", numin:"🔢 Введення числа", numout:"🔢 Показ числа", bitsP:"Біт:", input:"Вхід", output:"Вихід", AND:"І", OR:"АБО", NOT:"НЕ", XOR:"XOR", lamp:"💡 Лампочка",
     makeBlock:"＋ Зробити блок", makeBlockTip:"Вибрані елементи (або вся схема) стануть новим блоком",
     template:"Заготовка напівсуматора", templateTip:"Входи A, B і виходи S, C без проводів",
@@ -195,7 +196,7 @@ const I18N = {
     fromSel:"З вибраних елементів. ", fromAll:"З усієї схеми. ", ins:"Входи: ", outs:" · Виходи: ", none:"немає",
     needIO:" — потрібен хоча б один вхід і один вихід", placeBlock:"Поставити блок на поле", delBlock:"Видалити блок зі списку", sure:"точно?",
     online:"● на зв'язку · кімната «{r}»", connecting:"○ підключаюся до сервера…", local:"локальний режим (конфіг не задано)",
-    fbFail:"⚠ Firebase не завантажився: ", notLoaded:"не завантажився ", workLocal:" — працюю локально", pageTitle:"Логічний конструктор — спільний клас", trTotal:"Усього транзисторів у вибраному: ", textTip:"Текст: клацнути на полі й написати (Shift+Enter — новий рядок, Enter — готово); клацнути по напису — змінити, тягнути — перемістити", penTip:"Олівець: малювати поверх схеми", thickTip:"Товщина лінії", eraseTip:"Гумка: клацнути по лінії, щоб стерти", inkClearTip:"Стерти всі малюнки", inkClearSure:"Натисни ще раз, щоб стерти всі малюнки", trBtn:"⚙ Транзистори", trTip:"Показати вибрані вентилі на транзисторах", trTitle:"Як це влаштовано всередині", trNone:"Виберіть на полі один або кілька вентилів (І, АБО, XOR, НЕ) — тут з’явиться їхня схема на транзисторах.", trLegend:"Зелений транзистор — відкритий (струм проходить), сірий — закритий. n-транзистор відкривається плюсом (1), p-транзистор (з кружечком) — нулем (0). Лампочка світить = на виході 1.", trBlock:"Блок «{n}» складається з інших вентилів — виберіть їх у вихідній схемі.", trAND:"Елемент І: два n-транзистори послідовно", trOR:"Елемент АБО: два n-транзистори паралельно", trNOT:"Елемент НЕ: один p-транзистор", trXOR:"Елемент XOR: 4 транзистори (2 p і 2 n)", trInv:"інвертори", trCount:"транзисторів: ", undoTip:"Скасувати (⌘/Ctrl+Z)", redoTip:"Повернути (⇧⌘Z / Ctrl+Y)", symTip:"Вигляд позначок: американський (ANSI) або прямокутники (IEC / ДСТУ)", fitTip:"Показати всю схему", handTip:"Режим «рука»: тягнути поле (або пробіл + тягнути)", help2:" Колесо/два пальці — рухати поле, щипок або Ctrl+колесо — масштаб, пробіл + тягнути — рухати поле." },
+    fbFail:"⚠ Firebase не завантажився: ", notLoaded:"не завантажився ", workLocal:" — працюю локально", pageTitle:"Логічний конструктор — спільний клас", flip:"⇋ Віддзеркалити", flipTip:"Віддзеркалити вибрані елементи: входи праворуч, виходи ліворуч (клавіша F)", trTotal:"Усього транзисторів у вибраному: ", textTip:"Текст: клацнути на полі й написати (Shift+Enter — новий рядок, Enter — готово); клацнути по напису — змінити, тягнути — перемістити", penTip:"Олівець: малювати поверх схеми", thickTip:"Товщина лінії", eraseTip:"Гумка: клацнути по лінії, щоб стерти", inkClearTip:"Стерти всі малюнки", inkClearSure:"Натисни ще раз, щоб стерти всі малюнки", trBtn:"⚙ Транзистори", trTip:"Показати вибрані вентилі на транзисторах", trTitle:"Як це влаштовано всередині", trNone:"Виберіть на полі один або кілька вентилів (І, АБО, XOR, НЕ) — тут з’явиться їхня схема на транзисторах.", trLegend:"Зелений транзистор — відкритий (струм проходить), сірий — закритий. n-транзистор відкривається плюсом (1), p-транзистор (з кружечком) — нулем (0). Лампочка світить = на виході 1.", trBlock:"Блок «{n}» складається з інших вентилів — виберіть їх у вихідній схемі.", trAND:"Елемент І: два n-транзистори послідовно", trOR:"Елемент АБО: два n-транзистори паралельно", trNOT:"Елемент НЕ: один p-транзистор", trXOR:"Елемент XOR: 4 транзистори (2 p і 2 n)", trInv:"інвертори", trCount:"транзисторів: ", undoTip:"Скасувати (⌘/Ctrl+Z)", redoTip:"Повернути (⇧⌘Z / Ctrl+Y)", symTip:"Вигляд позначок: американський (ANSI) або прямокутники (IEC / ДСТУ)", fitTip:"Показати всю схему", handTip:"Режим «рука»: тягнути поле (або пробіл + тягнути)", help2:" Колесо/два пальці — рухати поле, щипок або Ctrl+колесо — масштаб, пробіл + тягнути — рухати поле." },
   en: { title:"Logic Builder", numin:"🔢 Number in", numout:"🔢 Number out", bitsP:"Bits:", input:"Input", output:"Output", AND:"AND", OR:"OR", NOT:"NOT", XOR:"XOR", lamp:"💡 Lamp",
     makeBlock:"＋ Make block", makeBlockTip:"Selected elements (or the whole circuit) become a new block",
     template:"Half-adder starter", templateTip:"Inputs A, B and outputs S, C without wires",
@@ -206,7 +207,7 @@ const I18N = {
     fromSel:"From selected elements. ", fromAll:"From the whole circuit. ", ins:"Inputs: ", outs:" · Outputs: ", none:"none",
     needIO:" — need at least one input and one output", placeBlock:"Place block on the canvas", delBlock:"Remove block from the list", sure:"sure?",
     online:"● online · room “{r}”", connecting:"○ connecting to server…", local:"local mode (no config)",
-    fbFail:"⚠ Firebase failed to load: ", notLoaded:"could not download ", workLocal:" — working locally", pageTitle:"Logic Builder — shared class", trTotal:"Total transistors in selection: ", textTip:"Text: click the canvas and type (Shift+Enter — new line, Enter — done); click a label to edit, drag to move", penTip:"Pen: draw over the circuit", thickTip:"Line thickness", eraseTip:"Eraser: click a line to erase it", inkClearTip:"Erase all drawings", inkClearSure:"Click again to erase all drawings", trBtn:"⚙ Transistors", trTip:"Show the selected gates built from transistors", trTitle:"What’s inside", trNone:"Select one or more gates (AND, OR, XOR, NOT) on the canvas — their transistor circuits will appear here.", trLegend:"Green transistor — open (current flows), grey — closed. An n-transistor opens with plus (1), a p-transistor (with a circle) opens with zero (0). Lamp on = output 1.", trBlock:"Block “{n}” is made of other gates — select them in the original circuit.", trAND:"AND: two n-transistors in series", trOR:"OR: two n-transistors in parallel", trNOT:"NOT: one p-transistor", trXOR:"XOR: 4 transistors (2 p and 2 n)", trInv:"inverters", trCount:"transistors: ", undoTip:"Undo (⌘/Ctrl+Z)", redoTip:"Redo (⇧⌘Z / Ctrl+Y)", symTip:"Gate symbols: American (ANSI) or rectangular (IEC)", fitTip:"Show whole circuit", handTip:"Hand mode: drag the canvas (or hold Space + drag)", help2:" Wheel/two fingers — pan, pinch or Ctrl+wheel — zoom, Space + drag — pan." }
+    fbFail:"⚠ Firebase failed to load: ", notLoaded:"could not download ", workLocal:" — working locally", pageTitle:"Logic Builder — shared class", flip:"⇋ Flip", flipTip:"Mirror the selected elements: inputs on the right, outputs on the left (key F)", trTotal:"Total transistors in selection: ", textTip:"Text: click the canvas and type (Shift+Enter — new line, Enter — done); click a label to edit, drag to move", penTip:"Pen: draw over the circuit", thickTip:"Line thickness", eraseTip:"Eraser: click a line to erase it", inkClearTip:"Erase all drawings", inkClearSure:"Click again to erase all drawings", trBtn:"⚙ Transistors", trTip:"Show the selected gates built from transistors", trTitle:"What’s inside", trNone:"Select one or more gates (AND, OR, XOR, NOT) on the canvas — their transistor circuits will appear here.", trLegend:"Green transistor — open (current flows), grey — closed. An n-transistor opens with plus (1), a p-transistor (with a circle) opens with zero (0). Lamp on = output 1.", trBlock:"Block “{n}” is made of other gates — select them in the original circuit.", trAND:"AND: two n-transistors in series", trOR:"OR: two n-transistors in parallel", trNOT:"NOT: one p-transistor", trXOR:"XOR: 4 transistors (2 p and 2 n)", trInv:"inverters", trCount:"transistors: ", undoTip:"Undo (⌘/Ctrl+Z)", redoTip:"Redo (⇧⌘Z / Ctrl+Y)", symTip:"Gate symbols: American (ANSI) or rectangular (IEC)", fitTip:"Show whole circuit", handTip:"Hand mode: drag the canvas (or hold Space + drag)", help2:" Wheel/two fingers — pan, pinch or Ctrl+wheel — zoom, Space + drag — pan." }
 };
 let LANG = (new URLSearchParams(location.search).get("lang")) || (function(){ try { return localStorage.getItem("logic-lang"); } catch(e){ return null; } })()
   || ((navigator.language||"").startsWith("uk") ? "uk" : (navigator.language||"").startsWith("ru") ? "ru" : (navigator.language||"").startsWith("en") ? "en" : "ru");
@@ -351,8 +352,8 @@ function geomOf(el){
   return { w, h, ins: ys(ni), outs: ys(no), out: no>0, minH, minW };
 }
 function IEC_HW(el){ return el.type==="NOT" ? 24 : 30; }
-function inPort(el,i){ const g=geomOf(el); return { x: el.x - g.w/2 - 14, y: el.y + g.ins[i] }; }
-function outPort(el,i){ const g=geomOf(el); return { x: el.x + g.w/2 + 14, y: el.y + (g.outs[i||0]||0) }; }
+function inPort(el,i){ const g=geomOf(el), f = el.flip ? -1 : 1; return { x: el.x - f*(g.w/2 + 14), y: el.y + g.ins[i] }; }
+function outPort(el,i){ const g=geomOf(el), f = el.flip ? -1 : 1; return { x: el.x + f*(g.w/2 + 14), y: el.y + (g.outs[i||0]||0) }; }
 
 /* ---------- simulation ---------- */
 function evalCircuit(els, wires, inputOverride, depth){
@@ -472,7 +473,7 @@ function render(){
       if(el.type==="NUMIN"){
         // каждый разряд — кнопка: щёлкнуть, чтобы переключить
         const cw = Math.min(34*sc, (g.w-24)/k), ch = 34*sc, x0 = -cw*k/2, y0 = -ch/2 - 4*sc;
-        for(let j=0;j<k;j++){ const bi = k-1-j, on = (v>>bi)&1;
+        for(let j=0;j<k;j++){ const bi = el.flip ? j : k-1-j, on = (v>>bi)&1;
           mk("rect",{x:x0+j*cw+2,y:y0,width:cw-4,height:ch,rx:5,fill:on?"var(--on)":"#fff",stroke:"#2c2c2a","stroke-width":1.5,"data-bit":id,"data-bi":bi,style:"cursor:pointer"},grp);
           txt(grp,x0+j*cw+cw/2,y0+ch*0.72,String(on),Math.min(22*sc,cw*0.7),on?"#fff":"#2c2c2a","800").setAttribute("pointer-events","none"); }
         txt(grp,0,y0+ch+26*sc,"= "+v,26*sc,"#185fa5","800");
@@ -522,7 +523,14 @@ function render(){
       }
     }
     g.outs.forEach((dy,i)=> mk("circle",{cx:g.w/2+14,cy:dy,r:8,fill: (val[id]||[0])[i]?"var(--on)":"#fff",stroke:"#2c2c2a","stroke-width":2.5,class:"port","data-out":id,"data-oport":i},grp));
-    if(el.by && el.by!==myName) {/* could show author */}
+    if(el.flip){
+      // зеркально: рисунок отражаем, а надписи возвращаем в нормальный вид
+      grp.setAttribute("transform", `translate(${el.x},${el.y}) scale(-1,1)`);
+      grp.querySelectorAll("text").forEach(tn=>{
+        const x = +tn.getAttribute("x"); tn.setAttribute("x", -x); tn.setAttribute("transform","scale(-1,1)");
+        const an = tn.getAttribute("text-anchor"); if(an==="start") tn.setAttribute("text-anchor","end"); else if(an==="end") tn.setAttribute("text-anchor","start");
+      });
+    }
   }
   // cursors
   gC.textContent = "";
@@ -560,15 +568,19 @@ function render(){
 
 /* ---------- маршрут провода ---------- */
 function routeOf(w, p, q){
-  const fwd = q.x > p.x+40;
+  const ea = S.els[w.from], eb = S.els[w.to];
+  const ds = (ea && ea.flip) ? -1 : 1;   // куда смотрит выход
+  const dt = (eb && eb.flip) ? -1 : 1;   // с какой стороны провод входит во вход
+  const cl = (v, lo, hi)=> Math.min(Math.max(v, Math.min(lo,hi)), Math.max(lo,hi));
+  const fwd = ds===dt && (q.x - p.x)*ds > 40;
   if(fwd){
     let mx = (w.midX!==undefined) ? w.midX : (p.x+q.x)/2;
-    mx = Math.min(Math.max(mx, p.x+12), q.x-12);
+    mx = cl(mx, p.x+ds*12, q.x-dt*12);
     return { fwd, mx, d:`M${p.x},${p.y} H${mx} V${q.y} H${q.x}` };
   }
   const my = (w.midY!==undefined) ? w.midY : (p.y+q.y)/2;
-  const x1 = Math.max((w.bx1!==undefined) ? w.bx1 : p.x+20, p.x+12);   // правая вертикаль (у выхода)
-  const x2 = Math.min((w.bx2!==undefined) ? w.bx2 : q.x-20, q.x-12);   // левая вертикаль (у входа)
+  let x1 = (w.bx1!==undefined) ? w.bx1 : p.x+ds*20; x1 = ds>0 ? Math.max(x1, p.x+12) : Math.min(x1, p.x-12);
+  let x2 = (w.bx2!==undefined) ? w.bx2 : q.x-dt*20; x2 = dt>0 ? Math.min(x2, q.x-12) : Math.max(x2, q.x+12);
   return { fwd, my, x1, x2, d:`M${p.x},${p.y} H${x1} V${my} H${x2} V${q.y} H${q.x}` };
 }
 
@@ -702,7 +714,7 @@ svg.addEventListener("pointerdown", (e)=>{
   }
   if(t.dataset && t.dataset.resize){
     const el = S.els[t.dataset.resize], g = geomOf(el);
-    drag = {kind:"resize", id:t.dataset.resize, sx:p.x, sy:p.y, w:g.w, h:g.h, left:el.x-g.w/2, top:el.y-g.h/2, minW:g.minW, minH:g.minH};
+    drag = {kind:"resize", id:t.dataset.resize, sx:p.x, sy:p.y, w:g.w, h:g.h, left:el.x-g.w/2, right:el.x+g.w/2, top:el.y-g.h/2, minW:g.minW, minH:g.minH, flip:!!el.flip};
     svg.setPointerCapture(e.pointerId); e.preventDefault(); return;
   }
   if(t.dataset && t.dataset.out){
@@ -763,9 +775,9 @@ svg.addEventListener("pointermove", (e)=>{
   if(drag.kind==="ink" || drag.kind==="erase" || drag.kind==="textNew" || drag.kind==="textMove"){ inkMove(e); return; }
   if(drag.kind==="resize"){
     const el = S.els[drag.id]; if(!el) { drag=null; return; }
-    const nw = Math.max(Math.ceil(drag.minW/40)*40, Math.round((drag.w + p.x-drag.sx)/40)*40);
+    const nw = Math.max(Math.ceil(drag.minW/40)*40, Math.round((drag.w + (drag.flip ? -1 : 1)*(p.x-drag.sx))/40)*40);
     const nh = Math.max(drag.minH, Math.round((drag.h + p.y-drag.sy)/40)*40);
-    const nx = snap(drag.left + nw/2), ny = snap(drag.top + nh/2);
+    const nx = drag.flip ? snap(drag.right - nw/2) : snap(drag.left + nw/2), ny = snap(drag.top + nh/2);
     if(nw!==el.bw || nh!==el.bh || nx!==el.x || ny!==el.y) store.set(["els",drag.id], Object.assign({}, el, {bw:nw, bh:nh, x:nx, y:ny}));
     return;
   }
@@ -876,11 +888,16 @@ document.addEventListener("keydown",(e)=>{
   if(e.key==="Delete"||e.key==="Backspace"){ deleteSelected(); e.preventDefault(); }
   else if((e.metaKey||e.ctrlKey) && (e.key==="a"||e.key==="ф")){ selEls = new Set(Object.keys(S.els)); selInk = new Set(Object.keys(S.ink||{})); selWire=null; render(); e.preventDefault(); }
   else if((e.metaKey||e.ctrlKey) && (e.key==="d"||e.key==="в")){ duplicateSelected(); e.preventDefault(); }
+  else if(!e.metaKey && !e.ctrlKey && !e.altKey && (e.key==="f"||e.key==="F"||e.key==="а"||e.key==="А")){ flipSelected(); e.preventDefault(); }
   else if(e.key==="Escape"){ if(inkMode) setInkMode(null); selEls = new Set(); selInk = new Set(); selWire=null; render(); }
 });
 document.querySelectorAll("[data-add]").forEach(b=>b.addEventListener("click",()=>{ const id=addEl(b.dataset.add); selectOnly(id); render(); }));
 document.getElementById("btnDelete").addEventListener("click", deleteSelected);
 document.getElementById("btnDup").addEventListener("click", duplicateSelected);
+function flipSelected(){ for(const id of selEls){ const el = S.els[id]; if(!el) continue; const nw = Object.assign({}, el); if(el.flip) delete nw.flip; else nw.flip = true; store.set(["els",id], nw); }
+  for(const [wid,w] of Object.entries(S.wires)) if((selEls.has(w.from)||selEls.has(w.to)) && (w.midX!==undefined||w.midY!==undefined||w.bx1!==undefined||w.bx2!==undefined)){ const nw=Object.assign({},w); delete nw.midX; delete nw.midY; delete nw.bx1; delete nw.bx2; store.set(["wires",wid], nw); }
+  render(); }
+document.getElementById("btnFlip").addEventListener("click", flipSelected);
 let clearArmed = 0;
 document.getElementById("btnClear").addEventListener("click",(e)=>{
   const b = e.currentTarget;
