@@ -22,8 +22,12 @@
   svg { width:100%; height:100%; display:block; touch-action:none; user-select:none; }
   #panel { position:absolute; right:12px; top:12px; background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px; font-size:14px; display:none; box-shadow:0 2px 8px rgba(0,0,0,.06); }
   #panel input { font:inherit; width:80px; padding:4px 6px; border:1px solid var(--line); border-radius:6px; }
+  #zoombar { position:absolute; right:12px; bottom:12px; display:flex; gap:4px; z-index:3; }
+  #zoombar button { width:40px; height:36px; padding:0; font-size:18px; background:#fff; }
+  #zoombar button.on { background:#185fa5; color:#fff; border-color:#185fa5; }
+  svg.panning { cursor:grab; }
   #lang { font:inherit; font-size:13px; padding:4px 6px; border:1px solid var(--line); border-radius:8px; background:#fff; margin-right:6px; }
-  #help { position:absolute; left:12px; bottom:10px; font-size:12px; color:var(--mut); background:rgba(255,255,255,.85); padding:6px 10px; border-radius:8px; }
+  #help { position:absolute; left:12px; right:190px; bottom:10px; font-size:12px; color:var(--mut); background:rgba(255,255,255,.85); padding:6px 10px; border-radius:8px; }
   #join { position:fixed; inset:0; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; z-index:10; }
   #join form { background:#fff; padding:24px; border-radius:14px; min-width:300px; }
   #join h2 { margin:0 0 12px; font-size:20px; }
@@ -44,7 +48,7 @@
 <body>
 <div id="app">
   <header>
-    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v8</small></h1>
+    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v9</small></h1>
     <select id="lang" title="Язык / Мова / Language"><option value="ru">RU</option><option value="uk">UA</option><option value="en">EN</option></select>
     <button class="gate" data-add="INPUT" data-t="input">Вход</button>
     <button class="gate" data-add="OUTPUT" data-t="output">Выход</button>
@@ -70,13 +74,16 @@
       <defs>
         <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#dcdad2"/></pattern>
       </defs>
-      <rect x="-5000" y="-5000" width="10000" height="10000" fill="url(#grid)" id="bg"/>
+      <rect x="-50000" y="-50000" width="100000" height="100000" fill="url(#grid)" id="bg"/>
       <g id="wires"></g>
       <g id="els"></g>
       <path id="draft" fill="none" stroke="#888" stroke-width="4" stroke-dasharray="8 6" pointer-events="none"/>
       <rect id="selbox" fill="rgba(24,95,165,.08)" stroke="#185fa5" stroke-width="1.5" stroke-dasharray="6 4" pointer-events="none" style="display:none"/>
       <g id="cursors" pointer-events="none"></g>
     </svg>
+    <div id="zoombar">
+      <button id="zIn" title="+">＋</button><button id="zOut" title="−">－</button><button id="zFit" data-tt="fitTip">⤢</button><button id="zHand" data-tt="handTip">✋</button>
+    </div>
     <div id="panel"><span data-t="labelP">Подпись:</span> <input id="labelInput" maxlength="6"></div>
     <div id="blockForm" class="pop">
       <b data-t="newBlock">Новый блок</b><br>
@@ -137,7 +144,7 @@ const I18N = {
     fromSel:"Из выбранных элементов. ", fromAll:"Из всей схемы. ", ins:"Входы: ", outs:" · Выходы: ", none:"нет",
     needIO:" — нужен хотя бы один вход и один выход", placeBlock:"Поставить блок на поле", delBlock:"Удалить блок из списка", sure:"точно?",
     online:"● на связи · комната «{r}»", connecting:"○ подключаюсь к серверу…", local:"локальный режим (конфиг не задан)",
-    fbFail:"⚠ Firebase не загрузился: ", notLoaded:"не скачался ", workLocal:" — работаю локально", pageTitle:"Логический конструктор — общий класс" },
+    fbFail:"⚠ Firebase не загрузился: ", notLoaded:"не скачался ", workLocal:" — работаю локально", pageTitle:"Логический конструктор — общий класс", fitTip:"Показать всю схему", handTip:"Режим «рука»: тянуть поле (или пробел + тянуть)", help2:" Колесо/два пальца — двигать поле, щипок или Ctrl+колесо — масштаб, пробел + тянуть — двигать поле." },
   uk: { title:"Логічний конструктор", input:"Вхід", output:"Вихід", AND:"І", OR:"АБО", NOT:"НЕ", XOR:"XOR", lamp:"💡 Лампочка",
     makeBlock:"＋ Зробити блок", makeBlockTip:"Вибрані елементи (або вся схема) стануть новим блоком",
     template:"Заготовка напівсуматора", templateTip:"Входи A, B і виходи S, C без проводів",
@@ -148,7 +155,7 @@ const I18N = {
     fromSel:"З вибраних елементів. ", fromAll:"З усієї схеми. ", ins:"Входи: ", outs:" · Виходи: ", none:"немає",
     needIO:" — потрібен хоча б один вхід і один вихід", placeBlock:"Поставити блок на поле", delBlock:"Видалити блок зі списку", sure:"точно?",
     online:"● на зв'язку · кімната «{r}»", connecting:"○ підключаюся до сервера…", local:"локальний режим (конфіг не задано)",
-    fbFail:"⚠ Firebase не завантажився: ", notLoaded:"не завантажився ", workLocal:" — працюю локально", pageTitle:"Логічний конструктор — спільний клас" },
+    fbFail:"⚠ Firebase не завантажився: ", notLoaded:"не завантажився ", workLocal:" — працюю локально", pageTitle:"Логічний конструктор — спільний клас", fitTip:"Показати всю схему", handTip:"Режим «рука»: тягнути поле (або пробіл + тягнути)", help2:" Колесо/два пальці — рухати поле, щипок або Ctrl+колесо — масштаб, пробіл + тягнути — рухати поле." },
   en: { title:"Logic Builder", input:"Input", output:"Output", AND:"AND", OR:"OR", NOT:"NOT", XOR:"XOR", lamp:"💡 Lamp",
     makeBlock:"＋ Make block", makeBlockTip:"Selected elements (or the whole circuit) become a new block",
     template:"Half-adder starter", templateTip:"Inputs A, B and outputs S, C without wires",
@@ -159,7 +166,7 @@ const I18N = {
     fromSel:"From selected elements. ", fromAll:"From the whole circuit. ", ins:"Inputs: ", outs:" · Outputs: ", none:"none",
     needIO:" — need at least one input and one output", placeBlock:"Place block on the canvas", delBlock:"Remove block from the list", sure:"sure?",
     online:"● online · room “{r}”", connecting:"○ connecting to server…", local:"local mode (no config)",
-    fbFail:"⚠ Firebase failed to load: ", notLoaded:"could not download ", workLocal:" — working locally", pageTitle:"Logic Builder — shared class" }
+    fbFail:"⚠ Firebase failed to load: ", notLoaded:"could not download ", workLocal:" — working locally", pageTitle:"Logic Builder — shared class", fitTip:"Show whole circuit", handTip:"Hand mode: drag the canvas (or hold Space + drag)", help2:" Wheel/two fingers — pan, pinch or Ctrl+wheel — zoom, Space + drag — pan." }
 };
 let LANG = (new URLSearchParams(location.search).get("lang")) || (function(){ try { return localStorage.getItem("logic-lang"); } catch(e){ return null; } })()
   || ((navigator.language||"").startsWith("uk") ? "uk" : (navigator.language||"").startsWith("ru") ? "ru" : (navigator.language||"").startsWith("en") ? "en" : "ru");
@@ -170,6 +177,7 @@ function applyLang(){
   document.documentElement.lang = LANG;
   document.title = T("pageTitle");
   document.querySelectorAll("[data-t]").forEach(n=>{ n.textContent = T(n.dataset.t); });
+  const hEl = document.getElementById("help"); if(hEl) hEl.textContent = T("help") + T("help2");
   document.querySelectorAll("[data-tt]").forEach(n=>{ n.title = T(n.dataset.tt); });
   document.querySelectorAll("[data-tp]").forEach(n=>{ n.placeholder = T(n.dataset.tp); });
   const sel = document.getElementById("lang"); if(sel) sel.value = LANG;
@@ -468,12 +476,73 @@ function duplicateSelected(){
   selEls = fresh; selWire=null; render();
 }
 
+/* ---------- pan / zoom (у каждого свой вид) ---------- */
+const view = { x:0, y:0, w:1600, h:900 };
+let handMode = false, spaceDown = false;
+function applyView(){
+  const r = svg.getBoundingClientRect();
+  if(r.width>0 && r.height>0) view.h = view.w * r.height / r.width;
+  svg.setAttribute("viewBox", `${view.x} ${view.y} ${view.w} ${view.h}`);
+}
+function zoomAt(cx, cy, f){
+  const nw = Math.min(Math.max(view.w*f, 300), 12000); f = nw/view.w;
+  view.x = cx - (cx-view.x)*f; view.y = cy - (cy-view.y)*f; view.w = nw; applyView();
+}
+function pxScale(){ const r = svg.getBoundingClientRect(); return view.w / (r.width||1); }
+function fitAll(){
+  const els = Object.values(S.els); if(!els.length){ view.x=0; view.y=0; view.w=1600; applyView(); return; }
+  let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;
+  for(const e of els){ const g=geomOf(e)||{w:80,h:60}; x1=Math.min(x1,e.x-g.w/2-60); x2=Math.max(x2,e.x+g.w/2+80); y1=Math.min(y1,e.y-g.h/2-60); y2=Math.max(y2,e.y+g.h/2+60); }
+  const r = svg.getBoundingClientRect(), asp = (r.height||900)/(r.width||1600);
+  let w = Math.max(x2-x1, 600), h = y2-y1; if(h > w*asp) w = h/asp;
+  view.w = w; view.x = (x1+x2)/2 - w/2; view.y = (y1+y2)/2 - (w*asp)/2; applyView();
+}
+window.addEventListener("resize", applyView);
+svg.addEventListener("wheel", (e)=>{
+  e.preventDefault();
+  if(e.ctrlKey || e.metaKey){ const p = svgPoint(e); zoomAt(p.x, p.y, Math.exp(e.deltaY*0.01)); }
+  else { const k = pxScale() * (e.deltaMode===1 ? 16 : 1); view.x += e.deltaX*k; view.y += e.deltaY*k; applyView(); }
+}, {passive:false});
+document.getElementById("zIn").addEventListener("click", ()=> zoomAt(view.x+view.w/2, view.y+view.h/2, 1/1.25));
+document.getElementById("zOut").addEventListener("click", ()=> zoomAt(view.x+view.w/2, view.y+view.h/2, 1.25));
+document.getElementById("zFit").addEventListener("click", fitAll);
+document.getElementById("zHand").addEventListener("click", (e)=>{ handMode = !handMode; e.currentTarget.classList.toggle("on", handMode); svg.classList.toggle("panning", handMode); });
+document.addEventListener("keydown", e=>{ if(e.code==="Space" && !(document.activeElement && document.activeElement.tagName==="INPUT")){ if(!spaceDown){ spaceDown=true; svg.classList.add("panning"); } e.preventDefault(); } });
+document.addEventListener("keyup", e=>{ if(e.code==="Space"){ spaceDown=false; svg.classList.toggle("panning", handMode); } });
+// два пальца на сенсорном экране: двигать и масштабировать
+const touches = new Map(); let pinch = null;
+svg.addEventListener("pointerdown", (e)=>{
+  if(e.pointerType!=="touch") return;
+  touches.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if(touches.size===2){
+    drag = null; draft.setAttribute("d",""); document.getElementById("selbox").style.display="none";
+    const [a,b] = [...touches.values()];
+    pinch = { d: Math.hypot(a.x-b.x, a.y-b.y), cx:(a.x+b.x)/2, cy:(a.y+b.y)/2 };
+  }
+}, true);
+svg.addEventListener("pointermove", (e)=>{
+  if(!touches.has(e.pointerId)) return;
+  touches.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if(pinch && touches.size===2){
+    const [a,b] = [...touches.values()];
+    const d = Math.hypot(a.x-b.x, a.y-b.y), cx=(a.x+b.x)/2, cy=(a.y+b.y)/2;
+    const k = pxScale(); view.x -= (cx-pinch.cx)*k; view.y -= (cy-pinch.cy)*k; applyView();
+    const pt = svgPoint({clientX:cx, clientY:cy}); zoomAt(pt.x, pt.y, pinch.d/(d||1));
+    pinch = { d, cx, cy };
+    e.stopImmediatePropagation();
+  }
+}, true);
+function touchEnd(e){ touches.delete(e.pointerId); if(touches.size<2) pinch = null; }
+svg.addEventListener("pointerup", touchEnd, true); svg.addEventListener("pointercancel", touchEnd, true);
+
 /* ---------- interaction ---------- */
 let drag = null; // {kind:'move', id, dx, dy, moved, startX, startY} | {kind:'wire', from, ...}
 let lastSend = 0;
 svg.addEventListener("pointerdown", (e)=>{
+  if(pinch) return;
   const p = svgPoint(e);
   const t = e.target;
+  if(handMode || spaceDown || e.button===1){ drag = {kind:"pan", cx:e.clientX, cy:e.clientY}; svg.setPointerCapture(e.pointerId); e.preventDefault(); return; }
   if(t.dataset && t.dataset.out){ drag = {kind:"wire", from:t.dataset.out, fromPort:+(t.dataset.oport||0)}; svg.setPointerCapture(e.pointerId); e.preventDefault(); return; }
   if(t.dataset && t.dataset.in){ // drag from input port backwards: start wire into this input
     drag = {kind:"wireBack", to:t.dataset.in, port:+t.dataset.port}; svg.setPointerCapture(e.pointerId); e.preventDefault(); return; }
@@ -504,6 +573,9 @@ svg.addEventListener("pointermove", (e)=>{
   const now = Date.now();
   if(myName && now - lastSend > 70){ lastSend = now; store.set(["cursors",ME], {name:myName, color:MYCOLOR, x:Math.round(p.x), y:Math.round(p.y), t:now}); }
   if(!drag) return;
+  if(drag.kind==="pan"){
+    const k = pxScale(); view.x -= (e.clientX-drag.cx)*k; view.y -= (e.clientY-drag.cy)*k; drag.cx=e.clientX; drag.cy=e.clientY; applyView(); return;
+  }
   if(drag.kind==="move"){
     if(Math.abs(p.x-drag.sx)+Math.abs(p.y-drag.sy) > 6) drag.moved = true;
     if(!drag.moved) return;
@@ -682,6 +754,7 @@ document.getElementById("joinForm").addEventListener("submit",(e)=>{
   onLangChange = ()=>{ showConn(); const bb=document.getElementById("blockBtns"); bb.dataset.key=""; render(); };
   store.subscribe(d=>{ S.els=d.els||{}; S.wires=d.wires||{}; S.cursors=d.cursors||{}; S.blocks=d.blocks||{}; render(); });
   setInterval(render, 5000); // refresh stale cursors
+  applyView();
   document.getElementById("nameInput").focus();
 })();
 })();
