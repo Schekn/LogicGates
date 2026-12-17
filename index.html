@@ -22,12 +22,14 @@
   svg { width:100%; height:100%; display:block; touch-action:none; user-select:none; }
   #panel { position:absolute; right:12px; top:12px; background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px; font-size:14px; display:none; box-shadow:0 2px 8px rgba(0,0,0,.06); }
   #panel input { font:inherit; width:80px; padding:4px 6px; border:1px solid var(--line); border-radius:6px; }
+  #lang { font:inherit; font-size:13px; padding:4px 6px; border:1px solid var(--line); border-radius:8px; background:#fff; margin-right:6px; }
   #help { position:absolute; left:12px; bottom:10px; font-size:12px; color:var(--mut); background:rgba(255,255,255,.85); padding:6px 10px; border-radius:8px; }
   #join { position:fixed; inset:0; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; z-index:10; }
   #join form { background:#fff; padding:24px; border-radius:14px; min-width:300px; }
   #join h2 { margin:0 0 12px; font-size:20px; }
   #join input { font-size:18px; padding:8px 10px; width:100%; border:1px solid var(--line); border-radius:8px; margin-bottom:12px; }
   #join button { font-size:16px; width:100%; background:var(--acc); color:#fff; border:none; padding:10px; }
+  #join button.jl { width:auto; font-size:13px; padding:3px 8px; background:#fff; color:var(--ink); border:1px solid var(--line); }
   .port { cursor:crosshair; }
   .pop { position:absolute; left:50%; top:20px; transform:translateX(-50%); background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 16px; font-size:14px; line-height:2; display:none; box-shadow:0 4px 16px rgba(0,0,0,.12); z-index:5; }
   .pop input { font:inherit; padding:4px 8px; border:1px solid var(--line); border-radius:6px; width:180px; }
@@ -42,24 +44,25 @@
 <body>
 <div id="app">
   <header>
-    <h1>Логический конструктор <small style="font-weight:400;color:#999">v7</small></h1>
-    <button class="gate" data-add="INPUT">Вход</button>
-    <button class="gate" data-add="OUTPUT">Выход</button>
+    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v8</small></h1>
+    <select id="lang" title="Язык / Мова / Language"><option value="ru">RU</option><option value="uk">UA</option><option value="en">EN</option></select>
+    <button class="gate" data-add="INPUT" data-t="input">Вход</button>
+    <button class="gate" data-add="OUTPUT" data-t="output">Выход</button>
     <div class="sep"></div>
-    <button class="gate" data-add="AND">И</button>
-    <button class="gate" data-add="OR">ИЛИ</button>
+    <button class="gate" data-add="AND" data-t="AND">И</button>
+    <button class="gate" data-add="OR" data-t="OR">ИЛИ</button>
     <button class="gate" data-add="XOR">XOR</button>
-    <button class="gate" data-add="NOT">НЕ</button>
-    <button class="gate" data-add="LAMP">💡 Лампочка</button>
+    <button class="gate" data-add="NOT" data-t="NOT">НЕ</button>
+    <button class="gate" data-add="LAMP" data-t="lamp">💡 Лампочка</button>
     <div class="sep"></div>
     <span id="blockBtns"></span>
-    <button id="btnMakeBlock" title="Выбранные элементы (или вся схема) станут новым блоком">＋ Сделать блок</button>
+    <button id="btnMakeBlock" data-tt="makeBlockTip" data-t="makeBlock">＋ Сделать блок</button>
     <div class="sep"></div>
-    <button id="btnTemplate" title="Входы A, B и выходы S, C без проводов">Заготовка полусумматора</button>
-    <button id="btnDup" title="Ctrl/⌘ + D">Копия выбранного</button>
-    <button id="btnDelete">Удалить выбранное</button>
+    <button id="btnTemplate" data-tt="templateTip" data-t="template">Заготовка полусумматора</button>
+    <button id="btnDup" title="Ctrl/⌘ + D" data-t="dup">Копия выбранного</button>
+    <button id="btnDelete" data-t="del">Удалить выбранное</button>
     <span id="selInfo" style="font-size:13px;color:#185fa5"></span>
-    <button id="btnClear" class="danger">Очистить всё</button>
+    <button id="btnClear" class="danger" data-t="clear">Очистить всё</button>
     <div id="status"><span id="conn"></span><span id="people"></span></div>
   </header>
   <div id="main">
@@ -74,21 +77,22 @@
       <rect id="selbox" fill="rgba(24,95,165,.08)" stroke="#185fa5" stroke-width="1.5" stroke-dasharray="6 4" pointer-events="none" style="display:none"/>
       <g id="cursors" pointer-events="none"></g>
     </svg>
-    <div id="panel">Подпись: <input id="labelInput" maxlength="6"></div>
+    <div id="panel"><span data-t="labelP">Подпись:</span> <input id="labelInput" maxlength="6"></div>
     <div id="blockForm" class="pop">
-      <b>Новый блок</b><br>
+      <b data-t="newBlock">Новый блок</b><br>
       <span id="blockInfo"></span><br>
-      Название: <input id="blockName" maxlength="14" placeholder="Полусумматор"><br>
-      <button id="blockOk">Сохранить блок</button> <button id="blockCancel">Отмена</button>
+      <span data-t="nameP">Название:</span> <input id="blockName" maxlength="14" data-tp="halfAdder" placeholder="Полусумматор"><br>
+      <button id="blockOk" data-t="saveBlock">Сохранить блок</button> <button id="blockCancel" data-t="cancel">Отмена</button>
     </div>
-    <div id="help">Тяните элемент, чтобы двигать. Провод: от выхода (справа) к входу (слева). Щелчок по входу переключает 0/1. Провод можно тянуть мышкой, чтобы сдвинуть его изгиб. Несколько элементов: обвести рамкой на пустом месте или щёлкать с Shift. Delete — удалить, ⌘/Ctrl+D — копия.</div>
+    <div id="help" data-t="help">Тяните элемент, чтобы двигать. Провод: от выхода (справа) к входу (слева). Щелчок по входу переключает 0/1. Провод можно тянуть мышкой, чтобы сдвинуть его изгиб. Несколько элементов: обвести рамкой на пустом месте или щёлкать с Shift. Delete — удалить, ⌘/Ctrl+D — копия.</div>
   </div>
 </div>
 <div id="join">
   <form id="joinForm">
-    <h2>Как тебя зовут?</h2>
+    <div style="text-align:right;margin:-8px -8px 6px 0"><button type="button" class="jl" data-l="ru">RU</button> <button type="button" class="jl" data-l="uk">UA</button> <button type="button" class="jl" data-l="en">EN</button></div>
+    <h2 data-t="whoAreYou">Как тебя зовут?</h2>
     <input id="nameInput" maxlength="16" autocomplete="off" required>
-    <button type="submit">Войти</button>
+    <button type="submit" data-t="enter">Войти</button>
   </form>
 </div>
 
@@ -121,6 +125,60 @@ const FIREBASE_CONFIG = {
 (function(){
 "use strict";
 const SVGNS = "http://www.w3.org/2000/svg";
+/* ---------- языки ---------- */
+const I18N = {
+  ru: { title:"Логический конструктор", input:"Вход", output:"Выход", AND:"И", OR:"ИЛИ", NOT:"НЕ", XOR:"XOR", lamp:"💡 Лампочка",
+    makeBlock:"＋ Сделать блок", makeBlockTip:"Выбранные элементы (или вся схема) станут новым блоком",
+    template:"Заготовка полусумматора", templateTip:"Входы A, B и выходы S, C без проводов",
+    dup:"Копия выбранного", del:"Удалить выбранное", clear:"Очистить всё", clearSure:"Точно? Нажми ещё раз",
+    labelP:"Подпись:", newBlock:"Новый блок", nameP:"Название:", halfAdder:"Полусумматор", saveBlock:"Сохранить блок", cancel:"Отмена",
+    help:"Тяните элемент, чтобы двигать. Провод: от выхода (справа) к входу (слева). Щелчок по входу переключает 0/1. Провод можно тянуть мышкой, чтобы сдвинуть его изгиб. Несколько элементов: обвести рамкой на пустом месте или щёлкать с Shift. Delete — удалить, ⌘/Ctrl+D — копия.",
+    whoAreYou:"Как тебя зовут?", enter:"Войти", guest:"Гость", you:" (ты)", selected:"Выбрано: ", block:"Блок",
+    fromSel:"Из выбранных элементов. ", fromAll:"Из всей схемы. ", ins:"Входы: ", outs:" · Выходы: ", none:"нет",
+    needIO:" — нужен хотя бы один вход и один выход", placeBlock:"Поставить блок на поле", delBlock:"Удалить блок из списка", sure:"точно?",
+    online:"● на связи · комната «{r}»", connecting:"○ подключаюсь к серверу…", local:"локальный режим (конфиг не задан)",
+    fbFail:"⚠ Firebase не загрузился: ", notLoaded:"не скачался ", workLocal:" — работаю локально", pageTitle:"Логический конструктор — общий класс" },
+  uk: { title:"Логічний конструктор", input:"Вхід", output:"Вихід", AND:"І", OR:"АБО", NOT:"НЕ", XOR:"XOR", lamp:"💡 Лампочка",
+    makeBlock:"＋ Зробити блок", makeBlockTip:"Вибрані елементи (або вся схема) стануть новим блоком",
+    template:"Заготовка напівсуматора", templateTip:"Входи A, B і виходи S, C без проводів",
+    dup:"Копія вибраного", del:"Видалити вибране", clear:"Очистити все", clearSure:"Точно? Натисни ще раз",
+    labelP:"Підпис:", newBlock:"Новий блок", nameP:"Назва:", halfAdder:"Напівсуматор", saveBlock:"Зберегти блок", cancel:"Скасувати",
+    help:"Тягни елемент, щоб пересунути. Провід: від виходу (праворуч) до входу (ліворуч). Клік по входу перемикає 0/1. Провід можна тягнути мишкою, щоб зсунути його вигин. Кілька елементів: обвести рамкою на порожньому місці або клікати з Shift. Delete — видалити, ⌘/Ctrl+D — копія.",
+    whoAreYou:"Як тебе звати?", enter:"Увійти", guest:"Гість", you:" (ти)", selected:"Вибрано: ", block:"Блок",
+    fromSel:"З вибраних елементів. ", fromAll:"З усієї схеми. ", ins:"Входи: ", outs:" · Виходи: ", none:"немає",
+    needIO:" — потрібен хоча б один вхід і один вихід", placeBlock:"Поставити блок на поле", delBlock:"Видалити блок зі списку", sure:"точно?",
+    online:"● на зв'язку · кімната «{r}»", connecting:"○ підключаюся до сервера…", local:"локальний режим (конфіг не задано)",
+    fbFail:"⚠ Firebase не завантажився: ", notLoaded:"не завантажився ", workLocal:" — працюю локально", pageTitle:"Логічний конструктор — спільний клас" },
+  en: { title:"Logic Builder", input:"Input", output:"Output", AND:"AND", OR:"OR", NOT:"NOT", XOR:"XOR", lamp:"💡 Lamp",
+    makeBlock:"＋ Make block", makeBlockTip:"Selected elements (or the whole circuit) become a new block",
+    template:"Half-adder starter", templateTip:"Inputs A, B and outputs S, C without wires",
+    dup:"Duplicate selected", del:"Delete selected", clear:"Clear all", clearSure:"Sure? Click again",
+    labelP:"Label:", newBlock:"New block", nameP:"Name:", halfAdder:"Half adder", saveBlock:"Save block", cancel:"Cancel",
+    help:"Drag an element to move it. Wire: from an output (right) to an input (left). Click an input to toggle 0/1. Drag a wire to move its bend. Several elements: draw a box on empty space or Shift-click. Delete — remove, ⌘/Ctrl+D — duplicate.",
+    whoAreYou:"What's your name?", enter:"Join", guest:"Guest", you:" (you)", selected:"Selected: ", block:"Block",
+    fromSel:"From selected elements. ", fromAll:"From the whole circuit. ", ins:"Inputs: ", outs:" · Outputs: ", none:"none",
+    needIO:" — need at least one input and one output", placeBlock:"Place block on the canvas", delBlock:"Remove block from the list", sure:"sure?",
+    online:"● online · room “{r}”", connecting:"○ connecting to server…", local:"local mode (no config)",
+    fbFail:"⚠ Firebase failed to load: ", notLoaded:"could not download ", workLocal:" — working locally", pageTitle:"Logic Builder — shared class" }
+};
+let LANG = (new URLSearchParams(location.search).get("lang")) || (function(){ try { return localStorage.getItem("logic-lang"); } catch(e){ return null; } })()
+  || ((navigator.language||"").startsWith("uk") ? "uk" : (navigator.language||"").startsWith("ru") ? "ru" : (navigator.language||"").startsWith("en") ? "en" : "ru");
+if(!I18N[LANG]) LANG = "ru";
+function T(k){ return (I18N[LANG] && I18N[LANG][k]!==undefined) ? I18N[LANG][k] : (I18N.ru[k]||k); }
+let onLangChange = ()=>{};
+function applyLang(){
+  document.documentElement.lang = LANG;
+  document.title = T("pageTitle");
+  document.querySelectorAll("[data-t]").forEach(n=>{ n.textContent = T(n.dataset.t); });
+  document.querySelectorAll("[data-tt]").forEach(n=>{ n.title = T(n.dataset.tt); });
+  document.querySelectorAll("[data-tp]").forEach(n=>{ n.placeholder = T(n.dataset.tp); });
+  const sel = document.getElementById("lang"); if(sel) sel.value = LANG;
+  onLangChange();
+}
+function setLang(l){ LANG = l; try { localStorage.setItem("logic-lang", LANG); } catch(err){} applyLang(); }
+document.getElementById("lang").addEventListener("change", e=> setLang(e.target.value));
+document.querySelectorAll(".jl").forEach(b=> b.addEventListener("click", ()=>{ setLang(b.dataset.l); document.getElementById("nameInput").focus(); }));
+applyLang();
 const ROOM = (new URLSearchParams(location.search).get("room") || "class").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,32) || "class";
 const ME = Math.random().toString(36).slice(2,10);
 const COLORS = ["#e4572e","#17a2b8","#8e44ad","#f39c12","#2e86de","#c0392b","#16a085","#d35400","#6c5ce7","#e84393"];
@@ -315,7 +373,7 @@ function render(){
     if(el.type==="BLOCK"){
       const bd = blockDef(el);
       mk("rect",{x:-g.w/2,y:-g.h/2,width:g.w,height:g.h,rx:8,fill:"#eef4fb",stroke:sel?"#185fa5":"#2c2c2a","stroke-width":sel?4:3},grp);
-      txt(grp,0,-g.h/2+20,bd.name||"Блок",15,"#185fa5","700");
+      txt(grp,0,-g.h/2+20,bd.name||T("block"),15,"#185fa5","700");
       (bd.inLabels||[]).forEach((l,i)=> txt(grp,-g.w/2+8,g.ins[i]+5,l,14,"#444","600","start"));
       (bd.outLabels||[]).forEach((l,i)=> txt(grp,g.w/2-8,g.outs[i]+5,l,14,"#444","600","end"));
       if(el.label) txt(grp,0,-g.h/2-8,el.label,16,"#185fa5","700");
@@ -334,7 +392,7 @@ function render(){
       if(el.type==="XOR") mk("path",{d:`M${-g.w/2-10},${-g.h/2} C${-g.w/2+4},${-g.h*0.2} ${-g.w/2+4},${g.h*0.2} ${-g.w/2-10},${g.h/2}`,fill:"none",stroke:"#2c2c2a","stroke-width":3},grp);
       mk("path",{d:gatePath(el.type,g.w,g.h),fill:"#fff",stroke:sel?"#185fa5":"#2c2c2a","stroke-width":sel?4:3},grp);
       if(el.type==="NOT") mk("circle",{cx:g.w/2-6,cy:0,r:6,fill:"#fff",stroke:sel?"#185fa5":"#2c2c2a","stroke-width":3},grp);
-      const name = {AND:"И",OR:"ИЛИ",XOR:"XOR",NOT:"НЕ"}[el.type];
+      const name = T(el.type);
       txt(grp, el.type==="NOT"?-10: (el.type==="AND"?-6:0), 6, name, el.type==="OR"?15:16, "#444", "700");
       if(el.label) txt(grp,0,-g.h/2-8,el.label,16,"#185fa5","700");
     }
@@ -357,12 +415,12 @@ function render(){
     const w = Math.max(30, (c.name||"?").length*9+10);
     const r = mk("rect",{x:16,y:22,width:w,height:20,rx:6,fill:c.color},g); g.insertBefore(r,t);
   }
-  Object.entries(who).forEach(([cid,c])=>{ const s=document.createElement("span"); s.style.background=c.color; s.textContent=(c.name||"?")+(cid===ME?" (ты)":""); peopleEl.appendChild(s); });
+  Object.entries(who).forEach(([cid,c])=>{ const s=document.createElement("span"); s.style.background=c.color; s.textContent=(c.name||"?")+(cid===ME?T("you"):""); peopleEl.appendChild(s); });
   // label panel
   const panel = document.getElementById("panel"), li = document.getElementById("labelInput");
   for(const id of [...selEls]) if(!S.els[id]) selEls.delete(id);
   const one = oneSelected();
-  document.getElementById("selInfo").textContent = selEls.size>1 ? ("Выбрано: "+selEls.size) : "";
+  document.getElementById("selInfo").textContent = selEls.size>1 ? (T("selected")+selEls.size) : "";
   if(one){
     panel.style.display="block";
     if(document.activeElement!==li) li.value = S.els[one].label || "";
@@ -524,8 +582,8 @@ document.getElementById("btnDup").addEventListener("click", duplicateSelected);
 let clearArmed = 0;
 document.getElementById("btnClear").addEventListener("click",(e)=>{
   const b = e.currentTarget;
-  if(Date.now()-clearArmed < 3000){ store.set(["wires"], null); store.set(["els"], null); selEls=new Set(); selWire=null; b.textContent="Очистить всё"; clearArmed=0; render(); }
-  else { clearArmed = Date.now(); b.textContent="Точно? Нажми ещё раз"; setTimeout(()=>{ if(Date.now()-clearArmed>=2900){ b.textContent="Очистить всё"; } },3000); }
+  if(Date.now()-clearArmed < 3000){ store.set(["wires"], null); store.set(["els"], null); selEls=new Set(); selWire=null; b.textContent=T("clear"); clearArmed=0; render(); }
+  else { clearArmed = Date.now(); b.textContent=T("clearSure"); setTimeout(()=>{ if(Date.now()-clearArmed>=2900){ b.textContent=T("clear"); } },3000); }
 });
 document.getElementById("btnTemplate").addEventListener("click",()=>{
   addEl("INPUT",200,300,"A"); addEl("INPUT",200,500,"B");
@@ -555,17 +613,17 @@ function circuitIO(){
 }
 document.getElementById("btnMakeBlock").addEventListener("click",()=>{
   const {ins,outs} = circuitIO();
-  const L = arr => arr.map(([,e],i)=>e.label||("?"+(i+1))).join(", ") || "нет";
-  document.getElementById("blockInfo").textContent = (blockSource().part ? "Из выбранных элементов. " : "Из всей схемы. ") + "Входы: " + L(ins) + " · Выходы: " + L(outs);
+  const L = arr => arr.map(([,e],i)=>e.label||("?"+(i+1))).join(", ") || T("none");
+  document.getElementById("blockInfo").textContent = (blockSource().part ? T("fromSel") : T("fromAll")) + T("ins") + L(ins) + T("outs") + L(outs);
   document.getElementById("blockOk").disabled = !(ins.length && outs.length);
-  if(!(ins.length && outs.length)) document.getElementById("blockInfo").textContent += " — нужен хотя бы один вход и один выход";
+  if(!(ins.length && outs.length)) document.getElementById("blockInfo").textContent += T("needIO");
   blockForm.style.display = "block"; document.getElementById("blockName").focus();
 });
 document.getElementById("blockCancel").addEventListener("click",()=>{ blockForm.style.display="none"; });
 document.getElementById("blockOk").addEventListener("click",()=>{
   const {ins,outs} = circuitIO();
   if(!ins.length || !outs.length) return;
-  const name = document.getElementById("blockName").value.trim().slice(0,14) || "Блок";
+  const name = document.getElementById("blockName").value.trim().slice(0,14) || T("block");
   const src = blockSource();
   const els = JSON.parse(JSON.stringify(src.els)), wires = JSON.parse(JSON.stringify(src.wires));
   store.set(["blocks", newId()], {
@@ -583,9 +641,9 @@ function renderBlockButtons(){
   if(box.dataset.key===key) return; box.dataset.key=key; box.textContent="";
   for(const [bid,b] of Object.entries(S.blocks)){
     const wrap=document.createElement("span"); wrap.className="blk";
-    const add=document.createElement("button"); add.textContent="▭ "+(b.name||"Блок"); add.title="Поставить блок на поле";
+    const add=document.createElement("button"); add.textContent="▭ "+(b.name||T("block")); add.title=T("placeBlock");
     add.addEventListener("click",()=>{ const id=addEl("BLOCK",undefined,undefined,"",bid); selectOnly(id); render(); });
-    const del=document.createElement("button"); del.textContent= blkDelArmed[bid] ? "точно?" : "✕"; del.title="Удалить блок из списка";
+    const del=document.createElement("button"); del.textContent= blkDelArmed[bid] ? T("sure") : "✕"; del.title=T("delBlock");
     del.addEventListener("click",()=>{
       if(blkDelArmed[bid]){ delete blkDelArmed[bid]; store.set(["blocks",bid],null); }
       else { blkDelArmed[bid]=1; setTimeout(()=>{ delete blkDelArmed[bid]; renderBlockButtons(); },3000); }
@@ -598,7 +656,7 @@ function renderBlockButtons(){
 /* ---------- start ---------- */
 document.getElementById("joinForm").addEventListener("submit",(e)=>{
   e.preventDefault();
-  myName = document.getElementById("nameInput").value.trim().slice(0,16) || "Гость";
+  myName = document.getElementById("nameInput").value.trim().slice(0,16) || T("guest");
   document.getElementById("join").style.display="none";
   store.set(["cursors",ME], {name:myName, color:MYCOLOR, x:-100, y:-100, t:Date.now()});
   render();
@@ -610,15 +668,18 @@ document.getElementById("joinForm").addEventListener("submit",(e)=>{
     store = FIREBASE_CONFIG ? await makeFirebaseStore() : makeLocalStore();
   } catch(err){
     console.error(err);
-    failMsg = "⚠ Firebase не загрузился: " + (err && err.message ? err.message : (err && err.target && err.target.src ? "не скачался " + err.target.src : String(err)));
+    failMsg = T("fbFail") + (err && err.message ? err.message : (err && err.target && err.target.src ? T("notLoaded") + err.target.src : String(err)));
     store = makeLocalStore();
   }
   store.onDisconnectRemoveCursor();
-  store.connected(ok=>{
-    if(failMsg){ conn.textContent = failMsg + " — работаю локально"; conn.style.color = "#a33"; return; }
-    conn.textContent = store.mode==="local" ? "локальный режим (конфиг не задан)" : (ok ? "● на связи · комната «"+ROOM+"»" : "○ подключаюсь к серверу…");
-    conn.style.color = (store.mode!=="local" && ok) ? "#2e7d32" : "#a33";
-  });
+  let lastOk = false;
+  function showConn(){
+    if(failMsg){ conn.textContent = failMsg + T("workLocal"); conn.style.color = "#a33"; return; }
+    conn.textContent = store.mode==="local" ? T("local") : (lastOk ? T("online").replace("{r}", ROOM) : T("connecting"));
+    conn.style.color = (store.mode!=="local" && lastOk) ? "#2e7d32" : "#a33";
+  }
+  store.connected(ok=>{ lastOk = ok; showConn(); });
+  onLangChange = ()=>{ showConn(); const bb=document.getElementById("blockBtns"); bb.dataset.key=""; render(); };
   store.subscribe(d=>{ S.els=d.els||{}; S.wires=d.wires||{}; S.cursors=d.cursors||{}; S.blocks=d.blocks||{}; render(); });
   setInterval(render, 5000); // refresh stale cursors
   document.getElementById("nameInput").focus();
