@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Логический конструктор — общий класс</title>
+<style>
+  :root { --on:#4caf50; --off:#1e5a28; --ink:#2c2c2a; --mut:#6b6a65; --line:#d3d1c7; --bg:#fafaf7; --acc:#185fa5; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  #app { display:flex; flex-direction:column; height:100%; }
+  header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 12px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { font-size:16px; margin:0 12px 0 0; }
+  button { font:inherit; font-size:14px; padding:6px 12px; border:1px solid var(--line); border-radius:8px; background:#fff; cursor:pointer; }
+  button:hover { border-color:var(--acc); }
+  button.gate { font-weight:600; min-width:64px; }
+  button.danger { color:#a33; }
+  .sep { width:1px; height:26px; background:var(--line); margin:0 4px; }
+  #status { margin-left:auto; font-size:13px; color:var(--mut); display:flex; gap:10px; align-items:center; }
+  #people span { display:inline-block; padding:2px 8px; border-radius:10px; color:#fff; font-size:12px; margin-left:4px; }
+  #main { flex:1; position:relative; overflow:hidden; }
+  svg { width:100%; height:100%; display:block; touch-action:none; user-select:none; }
+  #panel { position:absolute; right:12px; top:12px; background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px; font-size:14px; display:none; box-shadow:0 2px 8px rgba(0,0,0,.06); }
+  #panel input { font:inherit; width:80px; padding:4px 6px; border:1px solid var(--line); border-radius:6px; }
+  #help { position:absolute; left:12px; bottom:10px; font-size:12px; color:var(--mut); background:rgba(255,255,255,.85); padding:6px 10px; border-radius:8px; }
+  #join { position:fixed; inset:0; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; z-index:10; }
+  #join form { background:#fff; padding:24px; border-radius:14px; min-width:300px; }
+  #join h2 { margin:0 0 12px; font-size:20px; }
+  #join input { font-size:18px; padding:8px 10px; width:100%; border:1px solid var(--line); border-radius:8px; margin-bottom:12px; }
+  #join button { font-size:16px; width:100%; background:var(--acc); color:#fff; border:none; padding:10px; }
+  .port { cursor:crosshair; }
+  .pop { position:absolute; left:50%; top:20px; transform:translateX(-50%); background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 16px; font-size:14px; line-height:2; display:none; box-shadow:0 4px 16px rgba(0,0,0,.12); z-index:5; }
+  .pop input { font:inherit; padding:4px 8px; border:1px solid var(--line); border-radius:6px; width:180px; }
+  #blockInfo { color:var(--mut); font-size:13px; }
+  .blk { display:inline-flex; align-items:stretch; margin-right:6px; }
+  .blk button:first-child { border-radius:8px 0 0 8px; font-weight:600; background:#eef4fb; }
+  .blk button:last-child { border-radius:0 8px 8px 0; border-left:none; padding:6px 8px; color:#a33; }
+  .el { cursor:grab; }
+  .wire { cursor:pointer; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Логический конструктор <small style="font-weight:400;color:#999">v5</small></h1>
+    <button class="gate" data-add="INPUT">Вход</button>
+    <button class="gate" data-add="OUTPUT">Выход</button>
+    <div class="sep"></div>
+    <button class="gate" data-add="AND">И</button>
+    <button class="gate" data-add="OR">ИЛИ</button>
+    <button class="gate" data-add="XOR">XOR</button>
+    <button class="gate" data-add="NOT">НЕ</button>
+    <button class="gate" data-add="LAMP">💡 Лампочка</button>
+    <div class="sep"></div>
+    <span id="blockBtns"></span>
+    <button id="btnMakeBlock" title="Выбранные элементы (или вся схема) станут новым блоком">＋ Сделать блок</button>
+    <div class="sep"></div>
+    <button id="btnTemplate" title="Входы A, B и выходы S, C без проводов">Заготовка полусумматора</button>
+    <button id="btnDup" title="Ctrl/⌘ + D">Копия выбранного</button>
+    <button id="btnDelete">Удалить выбранное</button>
+    <span id="selInfo" style="font-size:13px;color:#185fa5"></span>
+    <button id="btnClear" class="danger">Очистить всё</button>
+    <div id="status"><span id="conn"></span><span id="people"></span></div>
+  </header>
+  <div id="main">
+    <svg id="svg" viewBox="0 0 1600 900">
+      <defs>
+        <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#dcdad2"/></pattern>
+      </defs>
+      <rect x="-5000" y="-5000" width="10000" height="10000" fill="url(#grid)" id="bg"/>
+      <g id="wires"></g>
+      <g id="els"></g>
+      <path id="draft" fill="none" stroke="#888" stroke-width="4" stroke-dasharray="8 6" pointer-events="none"/>
+      <rect id="selbox" fill="rgba(24,95,165,.08)" stroke="#185fa5" stroke-width="1.5" stroke-dasharray="6 4" pointer-events="none" style="display:none"/>
+      <g id="cursors" pointer-events="none"></g>
+    </svg>
+    <div id="panel">Подпись: <input id="labelInput" maxlength="6"></div>
+    <div id="blockForm" class="pop">
+      <b>Новый блок</b><br>
+      <span id="blockInfo"></span><br>
+      Название: <input id="blockName" maxlength="14" placeholder="Полусумматор"><br>
+      <button id="blockOk">Сохранить блок</button> <button id="blockCancel">Отмена</button>
+    </div>
+    <div id="help">Тяните элемент, чтобы двигать. Провод: от выхода (справа) к входу (слева). Щелчок по входу переключает 0/1. Несколько элементов: обвести рамкой на пустом месте или щёлкать с Shift. Delete — удалить, ⌘/Ctrl+D — копия.</div>
+  </div>
+</div>
+<div id="join">
+  <form id="joinForm">
+    <h2>Как тебя зовут?</h2>
+    <input id="nameInput" maxlength="16" autocomplete="off" required>
+    <button type="submit">Войти</button>
+  </form>
+</div>
+
+<script>
+/* ======== НАСТРОЙКА ========
+   Вставьте сюда конфиг из Firebase (Project settings → Your apps → Web app).
+   Пока он пустой, страница работает в "локальном" режиме: синхронизируются
+   только вкладки на этом компьютере (удобно для проверки). */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCWGEc7z296IUxdDHubShKBzrfBV09JLr8",
+  authDomain: "logicgates-52547.firebaseapp.com",
+  databaseURL: "https://logicgates-52547-default-rtdb.firebaseio.com",
+  projectId: "logicgates-52547",
+  storageBucket: "logicgates-52547.firebasestorage.app",
+  messagingSenderId: "481198463985",
+  appId: "1:481198463985:web:63fa1f005796f36223c250"
+};
+/* Пример:
+const FIREBASE_CONFIG = {
+  apiKey: "...",
+  authDomain: "....firebaseapp.com",
+  databaseURL: "https://....firebasedatabase.app",
+  projectId: "...",
+  appId: "..."
+};
+*/
+</script>
+
+<script>
+(function(){
+"use strict";
+const SVGNS = "http://www.w3.org/2000/svg";
+const ROOM = (new URLSearchParams(location.search).get("room") || "class").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,32) || "class";
+const ME = Math.random().toString(36).slice(2,10);
+const COLORS = ["#e4572e","#17a2b8","#8e44ad","#f39c12","#2e86de","#c0392b","#16a085","#d35400","#6c5ce7","#e84393"];
+const MYCOLOR = COLORS[Math.floor(Math.random()*COLORS.length)];
+let myName = "";
+
+/* ---------- state ---------- */
+const S = { els:{}, wires:{}, cursors:{}, blocks:{} };
+let selEls = new Set();   // выбранные элементы
+let selWire = null;        // выбранный провод
+function selectOnly(id){ selEls = new Set(id?[id]:[]); selWire = null; }
+function oneSelected(){ return selEls.size===1 ? [...selEls][0] : null; }
+
+/* ---------- store: Firebase or local (BroadcastChannel) ---------- */
+let store;
+function makeLocalStore(){
+  const bc = ("BroadcastChannel" in window) ? new BroadcastChannel("logic-"+ROOM) : null;
+  let data = {};
+  try { data = JSON.parse(localStorage.getItem("logic-"+ROOM) || "{}"); } catch(e){ data = {}; }
+  data.els = data.els || {}; data.wires = data.wires || {}; data.blocks = data.blocks || {};
+  const subs = [];
+  function persist(){ try { localStorage.setItem("logic-"+ROOM, JSON.stringify({els:data.els, wires:data.wires, blocks:data.blocks})); } catch(e){} }
+  function emit(){ subs.forEach(f=>f(data)); }
+  function apply(path, val){
+    const [coll,id] = path;
+    if(!data[coll]) data[coll] = {};
+    if(id===undefined){ data[coll] = val || {}; }
+    else if(val===null) delete data[coll][id];
+    else data[coll][id] = val;
+  }
+  if(bc) bc.onmessage = (ev)=>{ apply(ev.data.path, ev.data.val); if(ev.data.path[0]!=="cursors") persist(); emit(); };
+  return {
+    mode:"local",
+    set(path,val){ apply(path,val); if(path[0]!=="cursors") persist(); if(bc) bc.postMessage({path,val}); emit(); },
+    subscribe(f){ subs.push(f); f(data); },
+    onDisconnectRemoveCursor(){ window.addEventListener("beforeunload",()=>{ if(bc) bc.postMessage({path:["cursors",ME],val:null}); }); },
+    connected(f){ f(true); }
+  };
+}
+function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
+async function makeFirebaseStore(){
+  const V = "10.12.2";
+  try {
+    await loadScript(`https://www.gstatic.com/firebasejs/${V}/firebase-app-compat.js`);
+    await loadScript(`https://www.gstatic.com/firebasejs/${V}/firebase-database-compat.js`);
+  } catch(e) {
+    await loadScript(`https://cdn.jsdelivr.net/npm/firebase@${V}/firebase-app-compat.js`);
+    await loadScript(`https://cdn.jsdelivr.net/npm/firebase@${V}/firebase-database-compat.js`);
+  }
+  firebase.initializeApp(FIREBASE_CONFIG);
+  const db = firebase.database();
+  const root = db.ref("rooms/"+ROOM);
+  const data = { els:{}, wires:{}, cursors:{}, blocks:{} };
+  const subs = [];
+  let pending = false;
+  function emit(){ if(pending) return; pending = true; requestAnimationFrame(()=>{ pending=false; subs.forEach(f=>f(data)); }); }
+  ["els","wires","cursors","blocks"].forEach(coll=>{
+    const r = root.child(coll);
+    r.on("child_added", s=>{ data[coll][s.key]=s.val(); emit(); });
+    r.on("child_changed", s=>{ data[coll][s.key]=s.val(); emit(); });
+    r.on("child_removed", s=>{ delete data[coll][s.key]; emit(); });
+  });
+  return {
+    mode:"firebase",
+    set(path,val){
+      const [coll,id] = path;
+      // optimistic local update
+      if(id===undefined) data[coll] = val || {}; else if(val===null) delete data[coll][id]; else data[coll][id]=val;
+      emit();
+      const ref = id===undefined ? root.child(coll) : root.child(coll).child(id);
+      ref.set(val);
+    },
+    subscribe(f){ subs.push(f); f(data); },
+    onDisconnectRemoveCursor(){ root.child("cursors").child(ME).onDisconnect().remove(); },
+    connected(f){ db.ref(".info/connected").on("value", s=>f(!!s.val())); }
+  };
+}
+
+/* ---------- element geometry ---------- */
+const GEOM = {
+  INPUT:  { w:44, h:44, ins:[], out:true },
+  OUTPUT: { w:44, h:44, ins:[0], out:false },
+  NOT:    { w:70, h:50, ins:[0], out:true },
+  AND:    { w:80, h:60, ins:[-15,15], out:true },
+  OR:     { w:80, h:60, ins:[-15,15], out:true },
+  XOR:    { w:80, h:60, ins:[-15,15], out:true },
+};
+GEOM.LAMP = { w:44, h:44, ins:[0], out:false };
+function blockDef(el){ return el && el.type==="BLOCK" ? S.blocks[el.bid] : null; }
+function geomOf(el){
+  if(el.type!=="BLOCK") { const g=GEOM[el.type]; return g ? Object.assign({outs: g.out?[0]:[]}, g) : null; }
+  const b = blockDef(el); if(!b) return null;
+  const ni=(b.inputs||[]).length, no=(b.outputs||[]).length, n=Math.max(ni,no,1);
+  const h = n*40+30, step=40;
+  const ys = k => Array.from({length:k},(_,i)=> -((k-1)*step)/2 + i*step + 10);
+  return { w:130, h, ins: ys(ni), outs: ys(no), out: no>0 };
+}
+function inPort(el,i){ const g=geomOf(el); return { x: el.x - g.w/2 - 14, y: el.y + g.ins[i] }; }
+function outPort(el,i){ const g=geomOf(el); return { x: el.x + g.w/2 + 14, y: el.y + (g.outs[i||0]||0) }; }
+
+/* ---------- simulation ---------- */
+function evalCircuit(els, wires, inputOverride, depth){
+  // returns {val: id -> [outputs...]}
+  const val = {};
+  const inputsOf = {};
+  for(const w of Object.values(wires||{})){
+    if(!els[w.from] || !els[w.to]) continue;
+    (inputsOf[w.to] = inputsOf[w.to] || [])[w.port] = [w.from, w.fromPort||0];
+  }
+  for(const id in els) val[id] = [0];
+  const get = (src)=> src ? (val[src[0]]||[0])[src[1]]||0 : 0;
+  for(let iter=0; iter<60; iter++){
+    let changed = false;
+    for(const [id,el] of Object.entries(els)){
+      const src = inputsOf[id] || [];
+      const a = get(src[0]), b = get(src[1]);
+      let out;
+      switch(el.type){
+        case "INPUT": out = [ (inputOverride && id in inputOverride) ? inputOverride[id] : (el.v?1:0) ]; break;
+        case "OUTPUT": case "LAMP": out=[a]; break;
+        case "NOT": out=[a?0:1]; break;
+        case "AND": out=[(a&&b)?1:0]; break;
+        case "OR": out=[(a||b)?1:0]; break;
+        case "XOR": out=[(a^b)?1:0]; break;
+        case "BLOCK": {
+          const bd = S.blocks[el.bid];
+          if(!bd || depth>6){ out=[0]; break; }
+          const ov = {};
+          (bd.inputs||[]).forEach((inId,i)=>{ ov[inId] = get(src[i]); });
+          const inner = evalCircuit(bd.els||{}, bd.wires||{}, ov, depth+1);
+          out = (bd.outputs||[]).map(oid => (inner[oid]||[0])[0]||0);
+          if(!out.length) out=[0];
+          break;
+        }
+        default: out=[0];
+      }
+      const prev = val[id];
+      if(prev.length!==out.length || prev.some((v,i)=>v!==out[i])){ val[id]=out; changed=true; }
+    }
+    if(!changed) break;
+  }
+  return val;
+}
+function simulate(){ return evalCircuit(S.els, S.wires, null, 0); }
+
+/* ---------- rendering ---------- */
+const svg = document.getElementById("svg");
+const gW = document.getElementById("wires"), gE = document.getElementById("els"), gC = document.getElementById("cursors");
+const draft = document.getElementById("draft");
+function mk(tag, attrs, parent){ const n=document.createElementNS(SVGNS,tag); for(const k in attrs) n.setAttribute(k,attrs[k]); if(parent) parent.appendChild(n); return n; }
+function txt(parent, x, y, s, size, fill, weight, anchor){ const t=mk("text",{x,y,"font-size":size,fill,"font-weight":weight||"600","text-anchor":anchor||"middle","font-family":"system-ui, sans-serif"},parent); t.textContent=s; return t; }
+
+function gatePath(type, w, h){
+  const x0=-w/2, x1=w/2, y0=-h/2, y1=h/2;
+  if(type==="AND") return `M${x0},${y0} L${x1-h/2},${y0} A${h/2},${h/2} 0 0 1 ${x1-h/2},${y1} L${x0},${y1} Z`;
+  if(type==="OR"||type==="XOR") return `M${x0},${y0} C${x0+w*0.5},${y0} ${x1-w*0.15},${y0+h*0.3} ${x1},0 C${x1-w*0.15},${y1-h*0.3} ${x0+w*0.5},${y1} ${x0},${y1} C${x0+14},${h*0.2} ${x0+14},${-h*0.2} ${x0},${y0} Z`;
+  if(type==="NOT") return `M${x0},${y0} L${x1-12},0 L${x0},${y1} Z`;
+  return "";
+}
+
+function render(){
+  renderBlockButtons();
+  const val = simulate();
+  gW.textContent = ""; gE.textContent = "";
+  // wires
+  for(const [wid,w] of Object.entries(S.wires)){
+    const a=S.els[w.from], b=S.els[w.to]; if(!a||!b) continue;
+    const ga=geomOf(a), gb=geomOf(b); if(!ga||!gb||gb.ins[w.port]===undefined||ga.outs[w.fromPort||0]===undefined) continue;
+    const p=outPort(a,w.fromPort||0), q=inPort(b,w.port);
+    const mx = Math.max(p.x+20, (p.x+q.x)/2);
+    const d = (q.x > p.x+40) ? `M${p.x},${p.y} H${mx} V${q.y} H${q.x}` : `M${p.x},${p.y} H${p.x+20} V${(p.y+q.y)/2} H${q.x-20} V${q.y} H${q.x}`;
+    const on = (val[w.from]||[0])[w.fromPort||0]===1;
+    const sel = selWire===wid;
+    mk("path",{d,fill:"none",stroke:"transparent","stroke-width":16,class:"wire","data-wire":wid},gW);
+    mk("path",{d,fill:"none",stroke: sel ? "#185fa5" : (on?"var(--on)":"var(--off)"),"stroke-width": sel?6:4,"stroke-linejoin":"round","pointer-events":"none"},gW);
+  }
+  // elements
+  for(const [id,el] of Object.entries(S.els)){
+    const g = geomOf(el); if(!g) continue;
+    const grp = mk("g",{transform:`translate(${el.x},${el.y})`,class:"el","data-el":id},gE);
+    const sel = selEls.has(id);
+    // port stubs
+    g.ins.forEach((dy,i)=>{
+      mk("line",{x1:-g.w/2-14,y1:dy,x2:-g.w/2+(el.type==="OR"||el.type==="XOR"?8:0),y2:dy,stroke:"#2c2c2a","stroke-width":3},grp);
+      mk("circle",{cx:-g.w/2-14,cy:dy,r:8,fill:"#fff",stroke:"#2c2c2a","stroke-width":2.5,class:"port","data-in":id,"data-port":i},grp);
+    });
+    g.outs.forEach(dy=> mk("line",{x1:g.w/2,y1:dy,x2:g.w/2+14,y2:dy,stroke:"#2c2c2a","stroke-width":3},grp));
+    const v0 = (val[id]||[0])[0];
+    if(el.type==="BLOCK"){
+      const bd = blockDef(el);
+      mk("rect",{x:-g.w/2,y:-g.h/2,width:g.w,height:g.h,rx:8,fill:"#eef4fb",stroke:sel?"#185fa5":"#2c2c2a","stroke-width":sel?4:3},grp);
+      txt(grp,0,-g.h/2+20,bd.name||"Блок",15,"#185fa5","700");
+      (bd.inLabels||[]).forEach((l,i)=> txt(grp,-g.w/2+8,g.ins[i]+5,l,14,"#444","600","start"));
+      (bd.outLabels||[]).forEach((l,i)=> txt(grp,g.w/2-8,g.outs[i]+5,l,14,"#444","600","end"));
+      if(el.label) txt(grp,0,-g.h/2-8,el.label,16,"#185fa5","700");
+    } else if(el.type==="LAMP"){
+      const on = v0===1;
+      if(on) mk("circle",{cx:0,cy:0,r:30,fill:"#ffd54f",opacity:0.35},grp);
+      mk("circle",{cx:0,cy:0,r:20,fill:on?"#ffca28":"#fff",stroke:sel?"#185fa5":"#2c2c2a","stroke-width":sel?4:2.5},grp);
+      mk("path",{d:"M-14,-14 L14,14 M14,-14 L-14,14",stroke:on?"#a06b00":"#2c2c2a","stroke-width":2},grp);
+      if(el.label) txt(grp,30,6,el.label,22,"#2c2c2a","700","start");
+    } else if(el.type==="INPUT"||el.type==="OUTPUT"){
+      const v = el.type==="INPUT" ? (el.v?1:0) : v0;
+      mk("rect",{x:-g.w/2,y:-g.h/2,width:g.w,height:g.h,rx:4,fill:v?"var(--on)":"#fff",stroke:sel?"#185fa5":"#2c2c2a","stroke-width":sel?4:2.5},grp);
+      txt(grp,0,9,String(v),26,v?"#fff":"#2c2c2a","700");
+      if(el.label) txt(grp, el.type==="INPUT" ? -g.w/2-12 : g.w/2+12, 9, el.label, 24, "#2c2c2a", "700", el.type==="INPUT"?"end":"start");
+    } else {
+      if(el.type==="XOR") mk("path",{d:`M${-g.w/2-10},${-g.h/2} C${-g.w/2+4},${-g.h*0.2} ${-g.w/2+4},${g.h*0.2} ${-g.w/2-10},${g.h/2}`,fill:"none",stroke:"#2c2c2a","stroke-width":3},grp);
+      mk("path",{d:gatePath(el.type,g.w,g.h),fill:"#fff",stroke:sel?"#185fa5":"#2c2c2a","stroke-width":sel?4:3},grp);
+      if(el.type==="NOT") mk("circle",{cx:g.w/2-6,cy:0,r:6,fill:"#fff",stroke:sel?"#185fa5":"#2c2c2a","stroke-width":3},grp);
+      const name = {AND:"И",OR:"ИЛИ",XOR:"XOR",NOT:"НЕ"}[el.type];
+      txt(grp, el.type==="NOT"?-10: (el.type==="AND"?-6:0), 6, name, el.type==="OR"?15:16, "#444", "700");
+      if(el.label) txt(grp,0,-g.h/2-8,el.label,16,"#185fa5","700");
+    }
+    g.outs.forEach((dy,i)=> mk("circle",{cx:g.w/2+14,cy:dy,r:8,fill: (val[id]||[0])[i]?"var(--on)":"#fff",stroke:"#2c2c2a","stroke-width":2.5,class:"port","data-out":id,"data-oport":i},grp));
+    if(el.by && el.by!==myName) {/* could show author */}
+  }
+  // cursors
+  gC.textContent = "";
+  const now = Date.now();
+  const peopleEl = document.getElementById("people"); peopleEl.textContent = "";
+  const who = {};
+  for(const [cid,c] of Object.entries(S.cursors||{})){
+    if(!c || (c.t && now-c.t > 5*60*1000)) continue;
+    who[cid] = c;
+    if(cid===ME) continue;
+    const g = mk("g",{transform:`translate(${c.x},${c.y})`},gC);
+    mk("path",{d:"M0,0 L0,22 L6,16 L11,27 L15,25 L10,15 L18,15 Z",fill:c.color,stroke:"#fff","stroke-width":1.5},g);
+    const t = txt(g, 20, 36, c.name||"?", 15, "#fff", "700", "start");
+    // label background
+    const w = Math.max(30, (c.name||"?").length*9+10);
+    const r = mk("rect",{x:16,y:22,width:w,height:20,rx:6,fill:c.color},g); g.insertBefore(r,t);
+  }
+  Object.entries(who).forEach(([cid,c])=>{ const s=document.createElement("span"); s.style.background=c.color; s.textContent=(c.name||"?")+(cid===ME?" (ты)":""); peopleEl.appendChild(s); });
+  // label panel
+  const panel = document.getElementById("panel"), li = document.getElementById("labelInput");
+  for(const id of [...selEls]) if(!S.els[id]) selEls.delete(id);
+  const one = oneSelected();
+  document.getElementById("selInfo").textContent = selEls.size>1 ? ("Выбрано: "+selEls.size) : "";
+  if(one){
+    panel.style.display="block";
+    if(document.activeElement!==li) li.value = S.els[one].label || "";
+  } else panel.style.display="none";
+}
+
+/* ---------- helpers ---------- */
+function newId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function svgPoint(evt){ const pt=svg.createSVGPoint(); pt.x=evt.clientX; pt.y=evt.clientY; const p=pt.matrixTransform(svg.getScreenCTM().inverse()); return {x:p.x,y:p.y}; }
+function snap(v){ return Math.round(v/20)*20; }
+function freeSpot(){
+  let x=600, y=200;
+  for(let k=0;k<200;k++){
+    const busy = Object.values(S.els).some(e=>Math.abs(e.x-x)<120 && Math.abs(e.y-y)<90);
+    if(!busy) return {x,y};
+    y+=110; if(y>800){ y=200; x+=170; }
+  }
+  return {x:800,y:450};
+}
+function addEl(type, x, y, label, bid){
+  const id = newId();
+  if(x===undefined){ const p=freeSpot(); x=p.x; y=p.y; }
+  const el = {type, x:snap(x), y:snap(y)};
+  if(bid) el.bid = bid;
+  if(type==="INPUT") el.v = 0;
+  if(label) el.label = label;
+  store.set(["els",id], el);
+  return id;
+}
+function deleteSelected(){
+  if(selWire){ store.set(["wires",selWire], null); selWire=null; }
+  if(selEls.size){
+    for(const [wid,w] of Object.entries(S.wires)) if(selEls.has(w.from) || selEls.has(w.to)) store.set(["wires",wid], null);
+    for(const id of selEls) store.set(["els",id], null);
+    selEls = new Set();
+  }
+  render();
+}
+function duplicateSelected(){
+  if(!selEls.size) return;
+  const map = {}, fresh = new Set();
+  for(const id of selEls){ const el=S.els[id]; if(!el) continue; const nid=newId()+Math.random().toString(36).slice(2,4); map[id]=nid; fresh.add(nid);
+    store.set(["els",nid], Object.assign({}, el, {x:el.x+60, y:el.y+60})); }
+  for(const w of Object.values(S.wires)) if(map[w.from] && map[w.to]) store.set(["wires",newId()+Math.random().toString(36).slice(2,4)], Object.assign({}, w, {from:map[w.from], to:map[w.to]}));
+  selEls = fresh; selWire=null; render();
+}
+
+/* ---------- interaction ---------- */
+let drag = null; // {kind:'move', id, dx, dy, moved, startX, startY} | {kind:'wire', from, ...}
+let lastSend = 0;
+svg.addEventListener("pointerdown", (e)=>{
+  const p = svgPoint(e);
+  const t = e.target;
+  if(t.dataset && t.dataset.out){ drag = {kind:"wire", from:t.dataset.out, fromPort:+(t.dataset.oport||0)}; svg.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+  if(t.dataset && t.dataset.in){ // drag from input port backwards: start wire into this input
+    drag = {kind:"wireBack", to:t.dataset.in, port:+t.dataset.port}; svg.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+  if(t.dataset && t.dataset.wire){ selEls = new Set(); selWire = t.dataset.wire; render(); return; }
+  const g = t.closest && t.closest("[data-el]");
+  const multi = e.shiftKey || e.metaKey || e.ctrlKey;
+  if(g){
+    const id = g.dataset.el;
+    selWire = null;
+    if(multi){ if(selEls.has(id)) { selEls.delete(id); render(); return; } selEls.add(id); }
+    else if(!selEls.has(id)) selEls = new Set([id]);
+    const start = {}; for(const sid of selEls) if(S.els[sid]) start[sid] = {x:S.els[sid].x, y:S.els[sid].y};
+    drag = {kind:"move", id, start, moved:false, sx:p.x, sy:p.y, multi};
+    svg.setPointerCapture(e.pointerId); render(); e.preventDefault(); return;
+  }
+  // пустое место: рамка выделения
+  if(!multi){ selEls = new Set(); }
+  selWire = null;
+  drag = {kind:"box", sx:p.x, sy:p.y, base:new Set(selEls)};
+  svg.setPointerCapture(e.pointerId); render(); e.preventDefault();
+});
+svg.addEventListener("pointermove", (e)=>{
+  const p = svgPoint(e);
+  const now = Date.now();
+  if(myName && now - lastSend > 70){ lastSend = now; store.set(["cursors",ME], {name:myName, color:MYCOLOR, x:Math.round(p.x), y:Math.round(p.y), t:now}); }
+  if(!drag) return;
+  if(drag.kind==="move"){
+    if(Math.abs(p.x-drag.sx)+Math.abs(p.y-drag.sy) > 6) drag.moved = true;
+    if(!drag.moved) return;
+    const dx = snap(p.x-drag.sx), dy = snap(p.y-drag.sy);
+    for(const [sid,st] of Object.entries(drag.start)){
+      const el = S.els[sid]; if(!el) continue;
+      const nx = st.x+dx, ny = st.y+dy;
+      if(nx!==el.x || ny!==el.y) store.set(["els",sid], Object.assign({}, el, {x:nx, y:ny}));
+    }
+  } else if(drag.kind==="box"){
+    const x1=Math.min(drag.sx,p.x), x2=Math.max(drag.sx,p.x), y1=Math.min(drag.sy,p.y), y2=Math.max(drag.sy,p.y);
+    const r = document.getElementById("selbox");
+    r.setAttribute("x",x1); r.setAttribute("y",y1); r.setAttribute("width",x2-x1); r.setAttribute("height",y2-y1); r.style.display="";
+    selEls = new Set(drag.base);
+    for(const [id,el] of Object.entries(S.els)) if(el.x>=x1 && el.x<=x2 && el.y>=y1 && el.y<=y2) selEls.add(id);
+    render();
+  } else if(drag.kind==="wire"){
+    const a = S.els[drag.from]; if(!a) return; const q = outPort(a, drag.fromPort);
+    draft.setAttribute("d", `M${q.x},${q.y} L${p.x},${p.y}`);
+  } else if(drag.kind==="wireBack"){
+    const b = S.els[drag.to]; if(!b) return; const q = inPort(b, drag.port);
+    draft.setAttribute("d", `M${q.x},${q.y} L${p.x},${p.y}`);
+  }
+});
+function portAt(e, attr){
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  if(el && el.dataset && el.dataset[attr]!==undefined) return el;
+  // tolerance: nearest port within 22 units
+  const p = svgPoint(e); let best=null, bd=22;
+  for(const [id,x] of Object.entries(S.els)){
+    const gx = geomOf(x); if(!gx) continue;
+    if(attr==="in") gx.ins.forEach((_,i)=>{ const q=inPort(x,i); const d=Math.hypot(q.x-p.x,q.y-p.y); if(d<bd){bd=d; best={dataset:{in:id,port:String(i)}};} });
+    else gx.outs.forEach((_,i)=>{ const q=outPort(x,i); const d=Math.hypot(q.x-p.x,q.y-p.y); if(d<bd){bd=d; best={dataset:{out:id,oport:String(i)}};} });
+  }
+  return best;
+}
+function connect(from, to, port, fromPort){
+  if(from===to) return;
+  for(const [wid,w] of Object.entries(S.wires)) if(w.to===to && w.port===port) store.set(["wires",wid], null); // one wire per input
+  store.set(["wires",newId()], {from, fromPort:fromPort||0, to, port});
+}
+svg.addEventListener("pointerup", (e)=>{
+  if(!drag) return;
+  if(drag.kind==="move"){
+    const el = S.els[drag.id];
+    if(!drag.moved && !drag.multi && el && el.type==="INPUT") store.set(["els",drag.id], Object.assign({}, el, {v: el.v?0:1}));
+    if(!drag.moved && !drag.multi) selectOnly(drag.id);
+  } else if(drag.kind==="box"){
+    document.getElementById("selbox").style.display="none";
+  } else if(drag.kind==="wire"){
+    const t = portAt(e,"in"); if(t) connect(drag.from, t.dataset.in, +t.dataset.port, drag.fromPort);
+  } else if(drag.kind==="wireBack"){
+    const t = portAt(e,"out"); if(t) connect(t.dataset.out, drag.to, drag.port, +(t.dataset.oport||0));
+  }
+  draft.setAttribute("d",""); drag = null; render();
+});
+document.addEventListener("keydown",(e)=>{
+  if(document.activeElement && document.activeElement.tagName==="INPUT") return;
+  if(e.key==="Delete"||e.key==="Backspace"){ deleteSelected(); e.preventDefault(); }
+  else if((e.metaKey||e.ctrlKey) && (e.key==="a"||e.key==="ф")){ selEls = new Set(Object.keys(S.els)); selWire=null; render(); e.preventDefault(); }
+  else if((e.metaKey||e.ctrlKey) && (e.key==="d"||e.key==="в")){ duplicateSelected(); e.preventDefault(); }
+  else if(e.key==="Escape"){ selEls = new Set(); selWire=null; render(); }
+});
+document.querySelectorAll("[data-add]").forEach(b=>b.addEventListener("click",()=>{ const id=addEl(b.dataset.add); selectOnly(id); render(); }));
+document.getElementById("btnDelete").addEventListener("click", deleteSelected);
+document.getElementById("btnDup").addEventListener("click", duplicateSelected);
+let clearArmed = 0;
+document.getElementById("btnClear").addEventListener("click",(e)=>{
+  const b = e.currentTarget;
+  if(Date.now()-clearArmed < 3000){ store.set(["wires"], null); store.set(["els"], null); selEls=new Set(); selWire=null; b.textContent="Очистить всё"; clearArmed=0; render(); }
+  else { clearArmed = Date.now(); b.textContent="Точно? Нажми ещё раз"; setTimeout(()=>{ if(Date.now()-clearArmed>=2900){ b.textContent="Очистить всё"; } },3000); }
+});
+document.getElementById("btnTemplate").addEventListener("click",()=>{
+  addEl("INPUT",200,300,"A"); addEl("INPUT",200,500,"B");
+  addEl("OUTPUT",1100,300,"S"); addEl("OUTPUT",1100,500,"C");
+});
+document.getElementById("labelInput").addEventListener("input",(e)=>{
+  const one = oneSelected(); if(!one) return; const el=S.els[one]; if(!el) return;
+  store.set(["els",one], Object.assign({}, el, {label: e.target.value.slice(0,6)}));
+});
+
+/* ---------- blocks ---------- */
+const blockForm = document.getElementById("blockForm");
+function blockSource(){
+  if(selEls.size>1){
+    const els={}, wires={};
+    for(const id of selEls) if(S.els[id]) els[id]=S.els[id];
+    for(const [wid,w] of Object.entries(S.wires)) if(els[w.from] && els[w.to]) wires[wid]=w;
+    return {els, wires, part:true};
+  }
+  return {els:S.els, wires:S.wires, part:false};
+}
+function circuitIO(){
+  const src = blockSource();
+  const ins = Object.entries(src.els).filter(([,e])=>e.type==="INPUT").sort((a,b)=>a[1].y-b[1].y||a[1].x-b[1].x);
+  const outs = Object.entries(src.els).filter(([,e])=>e.type==="OUTPUT"||e.type==="LAMP").sort((a,b)=>a[1].y-b[1].y||a[1].x-b[1].x);
+  return {ins, outs};
+}
+document.getElementById("btnMakeBlock").addEventListener("click",()=>{
+  const {ins,outs} = circuitIO();
+  const L = arr => arr.map(([,e],i)=>e.label||("?"+(i+1))).join(", ") || "нет";
+  document.getElementById("blockInfo").textContent = (blockSource().part ? "Из выбранных элементов. " : "Из всей схемы. ") + "Входы: " + L(ins) + " · Выходы: " + L(outs);
+  document.getElementById("blockOk").disabled = !(ins.length && outs.length);
+  if(!(ins.length && outs.length)) document.getElementById("blockInfo").textContent += " — нужен хотя бы один вход и один выход";
+  blockForm.style.display = "block"; document.getElementById("blockName").focus();
+});
+document.getElementById("blockCancel").addEventListener("click",()=>{ blockForm.style.display="none"; });
+document.getElementById("blockOk").addEventListener("click",()=>{
+  const {ins,outs} = circuitIO();
+  if(!ins.length || !outs.length) return;
+  const name = document.getElementById("blockName").value.trim().slice(0,14) || "Блок";
+  const src = blockSource();
+  const els = JSON.parse(JSON.stringify(src.els)), wires = JSON.parse(JSON.stringify(src.wires));
+  store.set(["blocks", newId()], {
+    name, els, wires,
+    inputs: ins.map(([id])=>id), outputs: outs.map(([id])=>id),
+    inLabels: ins.map(([,e],i)=>e.label||String(i+1)), outLabels: outs.map(([,e],i)=>e.label||String(i+1)),
+    by: myName
+  });
+  blockForm.style.display="none"; document.getElementById("blockName").value="";
+});
+let blkDelArmed = {};
+function renderBlockButtons(){
+  const box = document.getElementById("blockBtns");
+  const key = JSON.stringify(Object.entries(S.blocks).map(([k,b])=>[k,b.name])) + JSON.stringify(blkDelArmed);
+  if(box.dataset.key===key) return; box.dataset.key=key; box.textContent="";
+  for(const [bid,b] of Object.entries(S.blocks)){
+    const wrap=document.createElement("span"); wrap.className="blk";
+    const add=document.createElement("button"); add.textContent="▭ "+(b.name||"Блок"); add.title="Поставить блок на поле";
+    add.addEventListener("click",()=>{ const id=addEl("BLOCK",undefined,undefined,"",bid); selectOnly(id); render(); });
+    const del=document.createElement("button"); del.textContent= blkDelArmed[bid] ? "точно?" : "✕"; del.title="Удалить блок из списка";
+    del.addEventListener("click",()=>{
+      if(blkDelArmed[bid]){ delete blkDelArmed[bid]; store.set(["blocks",bid],null); }
+      else { blkDelArmed[bid]=1; setTimeout(()=>{ delete blkDelArmed[bid]; renderBlockButtons(); },3000); }
+      renderBlockButtons();
+    });
+    wrap.appendChild(add); wrap.appendChild(del); box.appendChild(wrap);
+  }
+}
+
+/* ---------- start ---------- */
+document.getElementById("joinForm").addEventListener("submit",(e)=>{
+  e.preventDefault();
+  myName = document.getElementById("nameInput").value.trim().slice(0,16) || "Гость";
+  document.getElementById("join").style.display="none";
+  store.set(["cursors",ME], {name:myName, color:MYCOLOR, x:-100, y:-100, t:Date.now()});
+  render();
+});
+(async ()=>{
+  const conn = document.getElementById("conn");
+  let failMsg = "";
+  try {
+    store = FIREBASE_CONFIG ? await makeFirebaseStore() : makeLocalStore();
+  } catch(err){
+    console.error(err);
+    failMsg = "⚠ Firebase не загрузился: " + (err && err.message ? err.message : (err && err.target && err.target.src ? "не скачался " + err.target.src : String(err)));
+    store = makeLocalStore();
+  }
+  store.onDisconnectRemoveCursor();
+  store.connected(ok=>{
+    if(failMsg){ conn.textContent = failMsg + " — работаю локально"; conn.style.color = "#a33"; return; }
+    conn.textContent = store.mode==="local" ? "локальный режим (конфиг не задан)" : (ok ? "● на связи · комната «"+ROOM+"»" : "○ подключаюсь к серверу…");
+    conn.style.color = (store.mode!=="local" && ok) ? "#2e7d32" : "#a33";
+  });
+  store.subscribe(d=>{ S.els=d.els||{}; S.wires=d.wires||{}; S.cursors=d.cursors||{}; S.blocks=d.blocks||{}; render(); });
+  setInterval(render, 5000); // refresh stale cursors
+  document.getElementById("nameInput").focus();
+})();
+})();
+</script>
+</body>
+</html>
