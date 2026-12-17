@@ -27,6 +27,8 @@
   #zoombar button.on { background:#185fa5; color:#fff; border-color:#185fa5; }
   svg.panning { cursor:grab; }
   #symStyle { font:inherit; font-size:13px; padding:4px 6px; border:1px solid var(--line); border-radius:8px; background:#fff; margin-right:6px; }
+  #btnUndo, #btnRedo { font-size:18px; padding:2px 10px; }
+  button:disabled { opacity:.35; cursor:default; }
   #lang { font:inherit; font-size:13px; padding:4px 6px; border:1px solid var(--line); border-radius:8px; background:#fff; margin-right:6px; }
   #help { position:absolute; left:12px; right:190px; bottom:10px; font-size:12px; color:var(--mut); background:rgba(255,255,255,.85); padding:6px 10px; border-radius:8px; }
   #join { position:fixed; inset:0; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; z-index:10; }
@@ -49,7 +51,7 @@
 <body>
 <div id="app">
   <header>
-    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v10</small></h1>
+    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v11</small></h1>
     <select id="lang" title="Язык / Мова / Language"><option value="ru">RU</option><option value="uk">UA</option><option value="en">EN</option></select>
     <select id="symStyle" data-tt="symTip"><option value="ansi">ANSI</option><option value="iec">IEC / ГОСТ</option></select>
     <button class="gate" data-add="INPUT" data-t="input">Вход</button>
@@ -65,6 +67,7 @@
     <button id="btnMakeBlock" data-tt="makeBlockTip" data-t="makeBlock">＋ Сделать блок</button>
     <div class="sep"></div>
     <button id="btnTemplate" data-tt="templateTip" data-t="template">Заготовка полусумматора</button>
+    <button id="btnUndo" data-tt="undoTip" disabled>↶</button><button id="btnRedo" data-tt="redoTip" disabled>↷</button>
     <button id="btnDup" title="Ctrl/⌘ + D" data-t="dup">Копия выбранного</button>
     <button id="btnDelete" data-t="del">Удалить выбранное</button>
     <span id="selInfo" style="font-size:13px;color:#185fa5"></span>
@@ -146,7 +149,7 @@ const I18N = {
     fromSel:"Из выбранных элементов. ", fromAll:"Из всей схемы. ", ins:"Входы: ", outs:" · Выходы: ", none:"нет",
     needIO:" — нужен хотя бы один вход и один выход", placeBlock:"Поставить блок на поле", delBlock:"Удалить блок из списка", sure:"точно?",
     online:"● на связи · комната «{r}»", connecting:"○ подключаюсь к серверу…", local:"локальный режим (конфиг не задан)",
-    fbFail:"⚠ Firebase не загрузился: ", notLoaded:"не скачался ", workLocal:" — работаю локально", pageTitle:"Логический конструктор — общий класс", symTip:"Вид значков: американский (ANSI) или прямоугольники (IEC / ГОСТ)", fitTip:"Показать всю схему", handTip:"Режим «рука»: тянуть поле (или пробел + тянуть)", help2:" Колесо/два пальца — двигать поле, щипок или Ctrl+колесо — масштаб, пробел + тянуть — двигать поле." },
+    fbFail:"⚠ Firebase не загрузился: ", notLoaded:"не скачался ", workLocal:" — работаю локально", pageTitle:"Логический конструктор — общий класс", undoTip:"Отменить (⌘/Ctrl+Z)", redoTip:"Вернуть (⇧⌘Z / Ctrl+Y)", symTip:"Вид значков: американский (ANSI) или прямоугольники (IEC / ГОСТ)", fitTip:"Показать всю схему", handTip:"Режим «рука»: тянуть поле (или пробел + тянуть)", help2:" Колесо/два пальца — двигать поле, щипок или Ctrl+колесо — масштаб, пробел + тянуть — двигать поле." },
   uk: { title:"Логічний конструктор", input:"Вхід", output:"Вихід", AND:"І", OR:"АБО", NOT:"НЕ", XOR:"XOR", lamp:"💡 Лампочка",
     makeBlock:"＋ Зробити блок", makeBlockTip:"Вибрані елементи (або вся схема) стануть новим блоком",
     template:"Заготовка напівсуматора", templateTip:"Входи A, B і виходи S, C без проводів",
@@ -157,7 +160,7 @@ const I18N = {
     fromSel:"З вибраних елементів. ", fromAll:"З усієї схеми. ", ins:"Входи: ", outs:" · Виходи: ", none:"немає",
     needIO:" — потрібен хоча б один вхід і один вихід", placeBlock:"Поставити блок на поле", delBlock:"Видалити блок зі списку", sure:"точно?",
     online:"● на зв'язку · кімната «{r}»", connecting:"○ підключаюся до сервера…", local:"локальний режим (конфіг не задано)",
-    fbFail:"⚠ Firebase не завантажився: ", notLoaded:"не завантажився ", workLocal:" — працюю локально", pageTitle:"Логічний конструктор — спільний клас", symTip:"Вигляд позначок: американський (ANSI) або прямокутники (IEC / ДСТУ)", fitTip:"Показати всю схему", handTip:"Режим «рука»: тягнути поле (або пробіл + тягнути)", help2:" Колесо/два пальці — рухати поле, щипок або Ctrl+колесо — масштаб, пробіл + тягнути — рухати поле." },
+    fbFail:"⚠ Firebase не завантажився: ", notLoaded:"не завантажився ", workLocal:" — працюю локально", pageTitle:"Логічний конструктор — спільний клас", undoTip:"Скасувати (⌘/Ctrl+Z)", redoTip:"Повернути (⇧⌘Z / Ctrl+Y)", symTip:"Вигляд позначок: американський (ANSI) або прямокутники (IEC / ДСТУ)", fitTip:"Показати всю схему", handTip:"Режим «рука»: тягнути поле (або пробіл + тягнути)", help2:" Колесо/два пальці — рухати поле, щипок або Ctrl+колесо — масштаб, пробіл + тягнути — рухати поле." },
   en: { title:"Logic Builder", input:"Input", output:"Output", AND:"AND", OR:"OR", NOT:"NOT", XOR:"XOR", lamp:"💡 Lamp",
     makeBlock:"＋ Make block", makeBlockTip:"Selected elements (or the whole circuit) become a new block",
     template:"Half-adder starter", templateTip:"Inputs A, B and outputs S, C without wires",
@@ -168,7 +171,7 @@ const I18N = {
     fromSel:"From selected elements. ", fromAll:"From the whole circuit. ", ins:"Inputs: ", outs:" · Outputs: ", none:"none",
     needIO:" — need at least one input and one output", placeBlock:"Place block on the canvas", delBlock:"Remove block from the list", sure:"sure?",
     online:"● online · room “{r}”", connecting:"○ connecting to server…", local:"local mode (no config)",
-    fbFail:"⚠ Firebase failed to load: ", notLoaded:"could not download ", workLocal:" — working locally", pageTitle:"Logic Builder — shared class", symTip:"Gate symbols: American (ANSI) or rectangular (IEC)", fitTip:"Show whole circuit", handTip:"Hand mode: drag the canvas (or hold Space + drag)", help2:" Wheel/two fingers — pan, pinch or Ctrl+wheel — zoom, Space + drag — pan." }
+    fbFail:"⚠ Firebase failed to load: ", notLoaded:"could not download ", workLocal:" — working locally", pageTitle:"Logic Builder — shared class", undoTip:"Undo (⌘/Ctrl+Z)", redoTip:"Redo (⇧⌘Z / Ctrl+Y)", symTip:"Gate symbols: American (ANSI) or rectangular (IEC)", fitTip:"Show whole circuit", handTip:"Hand mode: drag the canvas (or hold Space + drag)", help2:" Wheel/two fingers — pan, pinch or Ctrl+wheel — zoom, Space + drag — pan." }
 };
 let LANG = (new URLSearchParams(location.search).get("lang")) || (function(){ try { return localStorage.getItem("logic-lang"); } catch(e){ return null; } })()
   || ((navigator.language||"").startsWith("uk") ? "uk" : (navigator.language||"").startsWith("ru") ? "ru" : (navigator.language||"").startsWith("en") ? "en" : "ru");
@@ -548,6 +551,7 @@ svg.addEventListener("pointermove", (e)=>{
     e.stopImmediatePropagation();
   }
 }, true);
+svg.addEventListener("pointercancel", ()=>{ drag = null; draft.setAttribute("d",""); txHold = false; commitTx(); });
 function touchEnd(e){ touches.delete(e.pointerId); if(touches.size<2) pinch = null; }
 svg.addEventListener("pointerup", touchEnd, true); svg.addEventListener("pointercancel", touchEnd, true);
 
@@ -556,6 +560,7 @@ let drag = null; // {kind:'move', id, dx, dy, moved, startX, startY} | {kind:'wi
 let lastSend = 0;
 svg.addEventListener("pointerdown", (e)=>{
   if(pinch) return;
+  txHold = true;
   const p = svgPoint(e);
   const t = e.target;
   if(handMode || spaceDown || e.button===1){ drag = {kind:"pan", cx:e.clientX, cy:e.clientY}; svg.setPointerCapture(e.pointerId); e.preventDefault(); return; }
@@ -643,7 +648,7 @@ function connect(from, to, port, fromPort){
   store.set(["wires",newId()], {from, fromPort:fromPort||0, to, port});
 }
 svg.addEventListener("pointerup", (e)=>{
-  if(!drag) return;
+  if(!drag){ txHold = false; commitTx(); return; }
   if(drag.kind==="move"){
     const el = S.els[drag.id];
     if(!drag.moved && !drag.multi && el && el.type==="INPUT") store.set(["els",drag.id], Object.assign({}, el, {v: el.v?0:1}));
@@ -655,10 +660,12 @@ svg.addEventListener("pointerup", (e)=>{
   } else if(drag.kind==="wireBack"){
     const t = portAt(e,"out"); if(t) connect(t.dataset.out, drag.to, drag.port, +(t.dataset.oport||0));
   }
-  draft.setAttribute("d",""); drag = null; render();
+  draft.setAttribute("d",""); drag = null; txHold = false; commitTx(); render();
 });
 document.addEventListener("keydown",(e)=>{
   if(document.activeElement && document.activeElement.tagName==="INPUT") return;
+  if((e.metaKey||e.ctrlKey) && (e.key==="z"||e.key==="Z"||e.key==="я"||e.key==="Я")){ if(e.shiftKey) redo(); else undo(); e.preventDefault(); return; }
+  if((e.metaKey||e.ctrlKey) && (e.key==="y"||e.key==="н")){ redo(); e.preventDefault(); return; }
   if(e.key==="Delete"||e.key==="Backspace"){ deleteSelected(); e.preventDefault(); }
   else if((e.metaKey||e.ctrlKey) && (e.key==="a"||e.key==="ф")){ selEls = new Set(Object.keys(S.els)); selWire=null; render(); e.preventDefault(); }
   else if((e.metaKey||e.ctrlKey) && (e.key==="d"||e.key==="в")){ duplicateSelected(); e.preventDefault(); }
@@ -681,6 +688,52 @@ document.getElementById("labelInput").addEventListener("input",(e)=>{
   const one = oneSelected(); if(!one) return; const el=S.els[one]; if(!el) return;
   store.set(["els",one], Object.assign({}, el, {label: e.target.value.slice(0,6)}));
 });
+
+/* ---------- undo / redo (у каждого свои действия) ---------- */
+const undoStack = [], redoStack = [];
+let curTx = null, txHold = false, replaying = false, txQueued = false, lastTxTime = 0;
+const clone = v => v===undefined ? null : JSON.parse(JSON.stringify(v));
+function installUndo(){
+  const rawSet = store.set.bind(store);
+  store.set = (path, val) => {
+    if(path[0]!=="cursors" && !replaying){
+      const [coll,id] = path;
+      const key = coll + "/" + (id===undefined ? "*" : id);
+      const prev = id===undefined ? clone(S[coll]||{}) : clone((S[coll]||{})[id]);
+      if(!curTx) curTx = { ops:new Map() };
+      if(!curTx.ops.has(key)) curTx.ops.set(key, {path, prev, next:clone(val)});
+      else curTx.ops.get(key).next = clone(val);
+      if(!txHold && !txQueued){ txQueued = true; queueMicrotask(()=>{ txQueued=false; if(!txHold) commitTx(); }); }
+    }
+    rawSet(path, val);
+  };
+}
+function commitTx(){
+  if(!curTx) return;
+  const ops = [...curTx.ops.values()].filter(o=> JSON.stringify(o.prev)!==JSON.stringify(o.next));
+  curTx = null;
+  if(!ops.length) return;
+  const now = Date.now(), top = undoStack[undoStack.length-1];
+  // подряд идущие правки одной подписи склеиваем в один шаг
+  if(top && now-lastTxTime < 1000 && ops.length===1 && top.length===1 && top[0].path.join("/")===ops[0].path.join("/") && ops[0].path[0]==="els"
+     && JSON.stringify(Object.assign({},ops[0].prev,{label:0}))===JSON.stringify(Object.assign({},ops[0].next,{label:0}))){
+    top[0].next = ops[0].next;
+  } else { undoStack.push(ops); if(undoStack.length>200) undoStack.shift(); }
+  lastTxTime = now; redoStack.length = 0; updateUndoBtns();
+}
+function replay(ops, useNext){
+  replaying = true;
+  try {
+    const list = useNext ? ops : [...ops].reverse();
+    for(const o of list){ const v = useNext ? o.next : o.prev; store.set(o.path, v===null ? null : clone(v)); }
+  } finally { replaying = false; }
+  render();
+}
+function undo(){ commitTx(); const ops = undoStack.pop(); if(!ops) return; replay(ops,false); redoStack.push(ops); updateUndoBtns(); }
+function redo(){ const ops = redoStack.pop(); if(!ops) return; replay(ops,true); undoStack.push(ops); updateUndoBtns(); }
+function updateUndoBtns(){ document.getElementById("btnUndo").disabled = !undoStack.length; document.getElementById("btnRedo").disabled = !redoStack.length; }
+document.getElementById("btnUndo").addEventListener("click", undo);
+document.getElementById("btnRedo").addEventListener("click", redo);
 
 /* ---------- blocks ---------- */
 const blockForm = document.getElementById("blockForm");
@@ -759,6 +812,7 @@ document.getElementById("joinForm").addEventListener("submit",(e)=>{
     failMsg = T("fbFail") + (err && err.message ? err.message : (err && err.target && err.target.src ? T("notLoaded") + err.target.src : String(err)));
     store = makeLocalStore();
   }
+  installUndo();
   store.onDisconnectRemoveCursor();
   let lastOk = false;
   function showConn(){
