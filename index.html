@@ -58,7 +58,7 @@
 <body>
 <div id="app">
   <header>
-    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v14</small></h1>
+    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v15</small></h1>
     <select id="lang" title="Язык / Мова / Language"><option value="ru">RU</option><option value="uk">UA</option><option value="en">EN</option></select>
     <select id="symStyle" data-tt="symTip"><option value="ansi">ANSI</option><option value="iec">IEC / ГОСТ</option></select>
     <button class="gate" data-add="INPUT" data-t="input">Вход</button>
@@ -105,7 +105,7 @@
       <span data-t="nameP">Название:</span> <input id="blockName" maxlength="14" data-tp="halfAdder" placeholder="Полусумматор"><br>
       <button id="blockOk" data-t="saveBlock">Сохранить блок</button> <button id="blockCancel" data-t="cancel">Отмена</button>
     </div>
-    <div id="help" data-t="help">Тяните элемент, чтобы двигать. Провод: от выхода (справа) к входу (слева). Щелчок по входу переключает 0/1. Двойной щелчок по элементу — подписать его. Провод можно тянуть мышкой, чтобы сдвинуть его изгиб. Несколько элементов: обвести рамкой на пустом месте или щёлкать с Shift. Delete — удалить, ⌘/Ctrl+D — копия.</div>
+    <div id="help" data-t="help">Тяните элемент, чтобы двигать. Провод: от выхода (справа) к входу (слева). Щелчок по входу переключает 0/1. Двойной щелчок по элементу — подписать его. Размер блока: выбрать блок и тянуть уголок справа внизу. Провод можно тянуть мышкой, чтобы сдвинуть его изгиб. Несколько элементов: обвести рамкой на пустом месте или щёлкать с Shift. Delete — удалить, ⌘/Ctrl+D — копия.</div>
   </div>
 </div>
 <div id="join">
@@ -153,7 +153,7 @@ const I18N = {
     template:"Заготовка полусумматора", templateTip:"Входы A, B и выходы S, C без проводов",
     dup:"Копия выбранного", del:"Удалить выбранное", clear:"Очистить всё", clearSure:"Точно? Нажми ещё раз",
     labelP:"Подпись:", newBlock:"Новый блок", nameP:"Название:", halfAdder:"Полусумматор", saveBlock:"Сохранить блок", cancel:"Отмена",
-    help:"Тяните элемент, чтобы двигать. Провод: от выхода (справа) к входу (слева). Щелчок по входу переключает 0/1. Двойной щелчок по элементу — подписать его. Провод можно тянуть мышкой, чтобы сдвинуть его изгиб. Несколько элементов: обвести рамкой на пустом месте или щёлкать с Shift. Delete — удалить, ⌘/Ctrl+D — копия.",
+    help:"Тяните элемент, чтобы двигать. Провод: от выхода (справа) к входу (слева). Щелчок по входу переключает 0/1. Двойной щелчок по элементу — подписать его. Размер блока: выбрать блок и тянуть уголок справа внизу. Провод можно тянуть мышкой, чтобы сдвинуть его изгиб. Несколько элементов: обвести рамкой на пустом месте или щёлкать с Shift. Delete — удалить, ⌘/Ctrl+D — копия.",
     whoAreYou:"Как тебя зовут?", enter:"Войти", guest:"Гость", you:" (ты)", selected:"Выбрано: ", block:"Блок",
     fromSel:"Из выбранных элементов. ", fromAll:"Из всей схемы. ", ins:"Входы: ", outs:" · Выходы: ", none:"нет",
     needIO:" — нужен хотя бы один вход и один выход", placeBlock:"Поставить блок на поле", delBlock:"Удалить блок из списка", sure:"точно?",
@@ -164,7 +164,7 @@ const I18N = {
     template:"Заготовка напівсуматора", templateTip:"Входи A, B і виходи S, C без проводів",
     dup:"Копія вибраного", del:"Видалити вибране", clear:"Очистити все", clearSure:"Точно? Натисни ще раз",
     labelP:"Підпис:", newBlock:"Новий блок", nameP:"Назва:", halfAdder:"Напівсуматор", saveBlock:"Зберегти блок", cancel:"Скасувати",
-    help:"Тягни елемент, щоб пересунути. Провід: від виходу (праворуч) до входу (ліворуч). Клік по входу перемикає 0/1. Подвійний клік по елементу — підписати його. Провід можна тягнути мишкою, щоб зсунути його вигин. Кілька елементів: обвести рамкою на порожньому місці або клікати з Shift. Delete — видалити, ⌘/Ctrl+D — копія.",
+    help:"Тягни елемент, щоб пересунути. Провід: від виходу (праворуч) до входу (ліворуч). Клік по входу перемикає 0/1. Подвійний клік по елементу — підписати його. Розмір блока: вибрати блок і тягнути кутик праворуч унизу. Провід можна тягнути мишкою, щоб зсунути його вигин. Кілька елементів: обвести рамкою на порожньому місці або клікати з Shift. Delete — видалити, ⌘/Ctrl+D — копія.",
     whoAreYou:"Як тебе звати?", enter:"Увійти", guest:"Гість", you:" (ти)", selected:"Вибрано: ", block:"Блок",
     fromSel:"З вибраних елементів. ", fromAll:"З усієї схеми. ", ins:"Входи: ", outs:" · Виходи: ", none:"немає",
     needIO:" — потрібен хоча б один вхід і один вихід", placeBlock:"Поставити блок на поле", delBlock:"Видалити блок зі списку", sure:"точно?",
@@ -175,7 +175,7 @@ const I18N = {
     template:"Half-adder starter", templateTip:"Inputs A, B and outputs S, C without wires",
     dup:"Duplicate selected", del:"Delete selected", clear:"Clear all", clearSure:"Sure? Click again",
     labelP:"Label:", newBlock:"New block", nameP:"Name:", halfAdder:"Half adder", saveBlock:"Save block", cancel:"Cancel",
-    help:"Drag an element to move it. Wire: from an output (right) to an input (left). Click an input to toggle 0/1. Double-click an element to label it. Drag a wire to move its bend. Several elements: draw a box on empty space or Shift-click. Delete — remove, ⌘/Ctrl+D — duplicate.",
+    help:"Drag an element to move it. Wire: from an output (right) to an input (left). Click an input to toggle 0/1. Double-click an element to label it. Block size: select a block and drag its bottom-right corner. Drag a wire to move its bend. Several elements: draw a box on empty space or Shift-click. Delete — remove, ⌘/Ctrl+D — duplicate.",
     whoAreYou:"What's your name?", enter:"Join", guest:"Guest", you:" (you)", selected:"Selected: ", block:"Block",
     fromSel:"From selected elements. ", fromAll:"From the whole circuit. ", ins:"Inputs: ", outs:" · Outputs: ", none:"none",
     needIO:" — need at least one input and one output", placeBlock:"Place block on the canvas", delBlock:"Remove block from the list", sure:"sure?",
@@ -297,9 +297,11 @@ function geomOf(el){
   if(el.type!=="BLOCK") { const g=GEOM[el.type]; return g ? Object.assign({outs: g.out?[0]:[]}, g) : null; }
   const b = blockDef(el); if(!b) return null;
   const ni=(b.inputs||[]).length, no=(b.outputs||[]).length, n=Math.max(ni,no,1);
-  const h = n*40+30, step=40;
-  const ys = k => Array.from({length:k},(_,i)=> -((k-1)*step)/2 + i*step + 20);
-  return { w:130, h, ins: ys(ni), outs: ys(no), out: no>0 };
+  const minH = n*40+30, minW = 100;
+  const h = Math.max(el.bh||0, minH), w = Math.max(el.bw||130, minW);
+  const step = Math.max(40, Math.floor((h-30)/n/20)*20);
+  const ys = k => { const top = Math.round((-(k-1)*step/2)/20)*20 + 20; return Array.from({length:k},(_,i)=> top + i*step); };
+  return { w, h, ins: ys(ni), outs: ys(no), out: no>0, minH, minW };
 }
 function IEC_HW(el){ return el.type==="NOT" ? 24 : 30; }
 function inPort(el,i){ const g=geomOf(el); return { x: el.x - g.w/2 - 14, y: el.y + g.ins[i] }; }
@@ -402,10 +404,14 @@ function render(){
     if(el.type==="BLOCK"){
       const bd = blockDef(el);
       mk("rect",{x:-g.w/2,y:-g.h/2,width:g.w,height:g.h,rx:8,fill:"#eef4fb",stroke:sel?"#185fa5":"#2c2c2a","stroke-width":sel?4:3},grp);
-      txt(grp,0,-g.h/2+20,bd.name||T("block"),15,"#185fa5","700");
+      txt(grp,0,-g.h/2+20,bd.name||T("block"),Math.min(24,15+Math.max(0,g.w-130)/25),"#185fa5","700");
       (bd.inLabels||[]).forEach((l,i)=> txt(grp,-g.w/2+8,g.ins[i]+5,l,14,"#444","600","start"));
       (bd.outLabels||[]).forEach((l,i)=> txt(grp,g.w/2-8,g.outs[i]+5,l,14,"#444","600","end"));
       if(el.label) txt(grp,0,-g.h/2-8,el.label,16,"#185fa5","700");
+      if(sel && selEls.size===1){
+        mk("path",{d:`M${g.w/2-4},${g.h/2-16} L${g.w/2-16},${g.h/2-4} M${g.w/2-4},${g.h/2-9} L${g.w/2-9},${g.h/2-4}`,stroke:"#185fa5","stroke-width":2,"pointer-events":"none"},grp);
+        mk("rect",{x:g.w/2-22,y:g.h/2-22,width:22,height:22,fill:"transparent",style:"cursor:nwse-resize","data-resize":id},grp);
+      }
     } else if(el.type==="LAMP"){
       const on = v0===1;
       if(on) mk("circle",{cx:0,cy:0,r:30,fill:"#ffd54f",opacity:0.35},grp);
@@ -575,6 +581,11 @@ svg.addEventListener("pointerdown", (e)=>{
   const p = svgPoint(e);
   const t = e.target;
   if(handMode || spaceDown || e.button===1){ drag = {kind:"pan", cx:e.clientX, cy:e.clientY}; svg.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+  if(t.dataset && t.dataset.resize){
+    const el = S.els[t.dataset.resize], g = geomOf(el);
+    drag = {kind:"resize", id:t.dataset.resize, sx:p.x, sy:p.y, w:g.w, h:g.h, left:el.x-g.w/2, top:el.y-g.h/2, minW:g.minW, minH:g.minH};
+    svg.setPointerCapture(e.pointerId); e.preventDefault(); return;
+  }
   if(t.dataset && t.dataset.out){ drag = {kind:"wire", from:t.dataset.out, fromPort:+(t.dataset.oport||0)}; svg.setPointerCapture(e.pointerId); e.preventDefault(); return; }
   if(t.dataset && t.dataset.in){ // drag from input port backwards: start wire into this input
     drag = {kind:"wireBack", to:t.dataset.in, port:+t.dataset.port}; svg.setPointerCapture(e.pointerId); e.preventDefault(); return; }
@@ -607,6 +618,14 @@ svg.addEventListener("pointermove", (e)=>{
   if(!drag) return;
   if(drag.kind==="pan"){
     const k = pxScale(); view.x -= (e.clientX-drag.cx)*k; view.y -= (e.clientY-drag.cy)*k; drag.cx=e.clientX; drag.cy=e.clientY; applyView(); return;
+  }
+  if(drag.kind==="resize"){
+    const el = S.els[drag.id]; if(!el) { drag=null; return; }
+    const nw = Math.max(Math.ceil(drag.minW/40)*40, Math.round((drag.w + p.x-drag.sx)/40)*40);
+    const nh = Math.max(drag.minH, Math.round((drag.h + p.y-drag.sy)/40)*40);
+    const nx = snap(drag.left + nw/2), ny = snap(drag.top + nh/2);
+    if(nw!==el.bw || nh!==el.bh || nx!==el.x || ny!==el.y) store.set(["els",drag.id], Object.assign({}, el, {bw:nw, bh:nh, x:nx, y:ny}));
+    return;
   }
   if(drag.kind==="move"){
     if(Math.abs(p.x-drag.sx)+Math.abs(p.y-drag.sy) > 6) drag.moved = true;
