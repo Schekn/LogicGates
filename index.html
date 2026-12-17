@@ -68,7 +68,7 @@
 <body>
 <div id="app">
   <header>
-    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v21</small></h1>
+    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v22</small></h1>
     <select id="lang" title="Язык / Мова / Language"><option value="ru">RU</option><option value="uk">UA</option><option value="en">EN</option></select>
     <select id="symStyle" data-tt="symTip"><option value="ansi">ANSI</option><option value="iec">IEC / ГОСТ</option></select>
     <button class="gate" data-add="INPUT" data-t="input">Вход</button>
@@ -182,7 +182,7 @@ const I18N = {
     fromSel:"Из выбранных элементов. ", fromAll:"Из всей схемы. ", ins:"Входы: ", outs:" · Выходы: ", none:"нет",
     needIO:" — нужен хотя бы один вход и один выход", placeBlock:"Поставить блок на поле", delBlock:"Удалить блок из списка", sure:"точно?",
     online:"● на связи · комната «{r}»", connecting:"○ подключаюсь к серверу…", local:"локальный режим (конфиг не задан)",
-    fbFail:"⚠ Firebase не загрузился: ", notLoaded:"не скачался ", workLocal:" — работаю локально", pageTitle:"Логический конструктор — общий класс", textTip:"Текст: щёлкнуть на поле и написать (Shift+Enter — новая строка, Enter — готово); щёлкнуть по надписи — изменить, тянуть — переместить", penTip:"Карандаш: рисовать поверх схемы", thickTip:"Толщина линии", eraseTip:"Ластик: щёлкнуть по линии, чтобы стереть", inkClearTip:"Стереть все рисунки", inkClearSure:"Нажми ещё раз, чтобы стереть все рисунки", trBtn:"⚙ Транзисторы", trTip:"Показать выбранные вентили на транзисторах", trTitle:"Как это устроено внутри", trNone:"Выберите на поле один или несколько вентилей (И, ИЛИ, XOR, НЕ) — здесь появится их схема на транзисторах.", trLegend:"Зелёный транзистор — открыт (ток проходит), серый — закрыт. n-транзистор открывается плюсом (1), p-транзистор (с кружком) — нулём (0). Лампочка горит = на выходе 1.", trBlock:"Блок «{n}» состоит из других вентилей — выберите их внутри исходной схемы.", trAND:"Элемент И: два n-транзистора последовательно", trOR:"Элемент ИЛИ: два n-транзистора параллельно", trNOT:"Элемент НЕ: один p-транзистор", trXOR:"Элемент XOR: 4 транзистора (2 p и 2 n)", trInv:"инверторы", trCount:"транзисторов: ", undoTip:"Отменить (⌘/Ctrl+Z)", redoTip:"Вернуть (⇧⌘Z / Ctrl+Y)", symTip:"Вид значков: американский (ANSI) или прямоугольники (IEC / ГОСТ)", fitTip:"Показать всю схему", handTip:"Режим «рука»: тянуть поле (или пробел + тянуть)", help2:" Колесо/два пальца — двигать поле, щипок или Ctrl+колесо — масштаб, пробел + тянуть — двигать поле." },
+    fbFail:"⚠ Firebase не загрузился: ", notLoaded:"не скачался ", workLocal:" — работаю локально", pageTitle:"Логический конструктор — общий класс", trTotal:"Всего транзисторов в выбранном: ", textTip:"Текст: щёлкнуть на поле и написать (Shift+Enter — новая строка, Enter — готово); щёлкнуть по надписи — изменить, тянуть — переместить", penTip:"Карандаш: рисовать поверх схемы", thickTip:"Толщина линии", eraseTip:"Ластик: щёлкнуть по линии, чтобы стереть", inkClearTip:"Стереть все рисунки", inkClearSure:"Нажми ещё раз, чтобы стереть все рисунки", trBtn:"⚙ Транзисторы", trTip:"Показать выбранные вентили на транзисторах", trTitle:"Как это устроено внутри", trNone:"Выберите на поле один или несколько вентилей (И, ИЛИ, XOR, НЕ) — здесь появится их схема на транзисторах.", trLegend:"Зелёный транзистор — открыт (ток проходит), серый — закрыт. n-транзистор открывается плюсом (1), p-транзистор (с кружком) — нулём (0). Лампочка горит = на выходе 1.", trBlock:"Блок «{n}» состоит из других вентилей — выберите их внутри исходной схемы.", trAND:"Элемент И: два n-транзистора последовательно", trOR:"Элемент ИЛИ: два n-транзистора параллельно", trNOT:"Элемент НЕ: один p-транзистор", trXOR:"Элемент XOR: 4 транзистора (2 p и 2 n)", trInv:"инверторы", trCount:"транзисторов: ", undoTip:"Отменить (⌘/Ctrl+Z)", redoTip:"Вернуть (⇧⌘Z / Ctrl+Y)", symTip:"Вид значков: американский (ANSI) или прямоугольники (IEC / ГОСТ)", fitTip:"Показать всю схему", handTip:"Режим «рука»: тянуть поле (или пробел + тянуть)", help2:" Колесо/два пальца — двигать поле, щипок или Ctrl+колесо — масштаб, пробел + тянуть — двигать поле." },
   uk: { title:"Логічний конструктор", input:"Вхід", output:"Вихід", AND:"І", OR:"АБО", NOT:"НЕ", XOR:"XOR", lamp:"💡 Лампочка",
     makeBlock:"＋ Зробити блок", makeBlockTip:"Вибрані елементи (або вся схема) стануть новим блоком",
     template:"Заготовка напівсуматора", templateTip:"Входи A, B і виходи S, C без проводів",
@@ -193,7 +193,7 @@ const I18N = {
     fromSel:"З вибраних елементів. ", fromAll:"З усієї схеми. ", ins:"Входи: ", outs:" · Виходи: ", none:"немає",
     needIO:" — потрібен хоча б один вхід і один вихід", placeBlock:"Поставити блок на поле", delBlock:"Видалити блок зі списку", sure:"точно?",
     online:"● на зв'язку · кімната «{r}»", connecting:"○ підключаюся до сервера…", local:"локальний режим (конфіг не задано)",
-    fbFail:"⚠ Firebase не завантажився: ", notLoaded:"не завантажився ", workLocal:" — працюю локально", pageTitle:"Логічний конструктор — спільний клас", textTip:"Текст: клацнути на полі й написати (Shift+Enter — новий рядок, Enter — готово); клацнути по напису — змінити, тягнути — перемістити", penTip:"Олівець: малювати поверх схеми", thickTip:"Товщина лінії", eraseTip:"Гумка: клацнути по лінії, щоб стерти", inkClearTip:"Стерти всі малюнки", inkClearSure:"Натисни ще раз, щоб стерти всі малюнки", trBtn:"⚙ Транзистори", trTip:"Показати вибрані вентилі на транзисторах", trTitle:"Як це влаштовано всередині", trNone:"Виберіть на полі один або кілька вентилів (І, АБО, XOR, НЕ) — тут з’явиться їхня схема на транзисторах.", trLegend:"Зелений транзистор — відкритий (струм проходить), сірий — закритий. n-транзистор відкривається плюсом (1), p-транзистор (з кружечком) — нулем (0). Лампочка світить = на виході 1.", trBlock:"Блок «{n}» складається з інших вентилів — виберіть їх у вихідній схемі.", trAND:"Елемент І: два n-транзистори послідовно", trOR:"Елемент АБО: два n-транзистори паралельно", trNOT:"Елемент НЕ: один p-транзистор", trXOR:"Елемент XOR: 4 транзистори (2 p і 2 n)", trInv:"інвертори", trCount:"транзисторів: ", undoTip:"Скасувати (⌘/Ctrl+Z)", redoTip:"Повернути (⇧⌘Z / Ctrl+Y)", symTip:"Вигляд позначок: американський (ANSI) або прямокутники (IEC / ДСТУ)", fitTip:"Показати всю схему", handTip:"Режим «рука»: тягнути поле (або пробіл + тягнути)", help2:" Колесо/два пальці — рухати поле, щипок або Ctrl+колесо — масштаб, пробіл + тягнути — рухати поле." },
+    fbFail:"⚠ Firebase не завантажився: ", notLoaded:"не завантажився ", workLocal:" — працюю локально", pageTitle:"Логічний конструктор — спільний клас", trTotal:"Усього транзисторів у вибраному: ", textTip:"Текст: клацнути на полі й написати (Shift+Enter — новий рядок, Enter — готово); клацнути по напису — змінити, тягнути — перемістити", penTip:"Олівець: малювати поверх схеми", thickTip:"Товщина лінії", eraseTip:"Гумка: клацнути по лінії, щоб стерти", inkClearTip:"Стерти всі малюнки", inkClearSure:"Натисни ще раз, щоб стерти всі малюнки", trBtn:"⚙ Транзистори", trTip:"Показати вибрані вентилі на транзисторах", trTitle:"Як це влаштовано всередині", trNone:"Виберіть на полі один або кілька вентилів (І, АБО, XOR, НЕ) — тут з’явиться їхня схема на транзисторах.", trLegend:"Зелений транзистор — відкритий (струм проходить), сірий — закритий. n-транзистор відкривається плюсом (1), p-транзистор (з кружечком) — нулем (0). Лампочка світить = на виході 1.", trBlock:"Блок «{n}» складається з інших вентилів — виберіть їх у вихідній схемі.", trAND:"Елемент І: два n-транзистори послідовно", trOR:"Елемент АБО: два n-транзистори паралельно", trNOT:"Елемент НЕ: один p-транзистор", trXOR:"Елемент XOR: 4 транзистори (2 p і 2 n)", trInv:"інвертори", trCount:"транзисторів: ", undoTip:"Скасувати (⌘/Ctrl+Z)", redoTip:"Повернути (⇧⌘Z / Ctrl+Y)", symTip:"Вигляд позначок: американський (ANSI) або прямокутники (IEC / ДСТУ)", fitTip:"Показати всю схему", handTip:"Режим «рука»: тягнути поле (або пробіл + тягнути)", help2:" Колесо/два пальці — рухати поле, щипок або Ctrl+колесо — масштаб, пробіл + тягнути — рухати поле." },
   en: { title:"Logic Builder", input:"Input", output:"Output", AND:"AND", OR:"OR", NOT:"NOT", XOR:"XOR", lamp:"💡 Lamp",
     makeBlock:"＋ Make block", makeBlockTip:"Selected elements (or the whole circuit) become a new block",
     template:"Half-adder starter", templateTip:"Inputs A, B and outputs S, C without wires",
@@ -204,7 +204,7 @@ const I18N = {
     fromSel:"From selected elements. ", fromAll:"From the whole circuit. ", ins:"Inputs: ", outs:" · Outputs: ", none:"none",
     needIO:" — need at least one input and one output", placeBlock:"Place block on the canvas", delBlock:"Remove block from the list", sure:"sure?",
     online:"● online · room “{r}”", connecting:"○ connecting to server…", local:"local mode (no config)",
-    fbFail:"⚠ Firebase failed to load: ", notLoaded:"could not download ", workLocal:" — working locally", pageTitle:"Logic Builder — shared class", textTip:"Text: click the canvas and type (Shift+Enter — new line, Enter — done); click a label to edit, drag to move", penTip:"Pen: draw over the circuit", thickTip:"Line thickness", eraseTip:"Eraser: click a line to erase it", inkClearTip:"Erase all drawings", inkClearSure:"Click again to erase all drawings", trBtn:"⚙ Transistors", trTip:"Show the selected gates built from transistors", trTitle:"What’s inside", trNone:"Select one or more gates (AND, OR, XOR, NOT) on the canvas — their transistor circuits will appear here.", trLegend:"Green transistor — open (current flows), grey — closed. An n-transistor opens with plus (1), a p-transistor (with a circle) opens with zero (0). Lamp on = output 1.", trBlock:"Block “{n}” is made of other gates — select them in the original circuit.", trAND:"AND: two n-transistors in series", trOR:"OR: two n-transistors in parallel", trNOT:"NOT: one p-transistor", trXOR:"XOR: 4 transistors (2 p and 2 n)", trInv:"inverters", trCount:"transistors: ", undoTip:"Undo (⌘/Ctrl+Z)", redoTip:"Redo (⇧⌘Z / Ctrl+Y)", symTip:"Gate symbols: American (ANSI) or rectangular (IEC)", fitTip:"Show whole circuit", handTip:"Hand mode: drag the canvas (or hold Space + drag)", help2:" Wheel/two fingers — pan, pinch or Ctrl+wheel — zoom, Space + drag — pan." }
+    fbFail:"⚠ Firebase failed to load: ", notLoaded:"could not download ", workLocal:" — working locally", pageTitle:"Logic Builder — shared class", trTotal:"Total transistors in selection: ", textTip:"Text: click the canvas and type (Shift+Enter — new line, Enter — done); click a label to edit, drag to move", penTip:"Pen: draw over the circuit", thickTip:"Line thickness", eraseTip:"Eraser: click a line to erase it", inkClearTip:"Erase all drawings", inkClearSure:"Click again to erase all drawings", trBtn:"⚙ Transistors", trTip:"Show the selected gates built from transistors", trTitle:"What’s inside", trNone:"Select one or more gates (AND, OR, XOR, NOT) on the canvas — their transistor circuits will appear here.", trLegend:"Green transistor — open (current flows), grey — closed. An n-transistor opens with plus (1), a p-transistor (with a circle) opens with zero (0). Lamp on = output 1.", trBlock:"Block “{n}” is made of other gates — select them in the original circuit.", trAND:"AND: two n-transistors in series", trOR:"OR: two n-transistors in parallel", trNOT:"NOT: one p-transistor", trXOR:"XOR: 4 transistors (2 p and 2 n)", trInv:"inverters", trCount:"transistors: ", undoTip:"Undo (⌘/Ctrl+Z)", redoTip:"Redo (⇧⌘Z / Ctrl+Y)", symTip:"Gate symbols: American (ANSI) or rectangular (IEC)", fitTip:"Show whole circuit", handTip:"Hand mode: drag the canvas (or hold Space + drag)", help2:" Wheel/two fingers — pan, pinch or Ctrl+wheel — zoom, Space + drag — pan." }
 };
 let LANG = (new URLSearchParams(location.search).get("lang")) || (function(){ try { return localStorage.getItem("logic-lang"); } catch(e){ return null; } })()
   || ((navigator.language||"").startsWith("uk") ? "uk" : (navigator.language||"").startsWith("ru") ? "ru" : (navigator.language||"").startsWith("en") ? "en" : "ru");
@@ -974,14 +974,23 @@ function tmos(g,x,y,p,gateVal,label){ // leads at y-30 / y+30, gate from left; r
   txt(g,x+26,y+5,p?"p":"n",13,col,"700","start");
   return open;
 }
-function inputsOfEl(id, val){
+function inputsOfEl(id, val, els, wires){
+  els = els || S.els; wires = wires || S.wires;
   const src=[];
-  for(const w of Object.values(S.wires)) if(w.to===id && S.els[w.from]) src[w.port] = (val[w.from]||[0])[w.fromPort||0]||0;
-  return [src[0]||0, src[1]||0];
+  for(const w of Object.values(wires)) if(w.to===id && els[w.from]) src[w.port] = (val[w.from]||[0])[w.fromPort||0]||0;
+  return src;
 }
-function trCard(el, id, val){
+const TR_N = {AND:2, OR:2, NOT:1, XOR:4};
+function trCount(el, depth){
+  if(TR_N[el.type]) return TR_N[el.type];
+  if(el.type!=="BLOCK" || depth>6) return 0;
+  const bd = blockDef(el); if(!bd) return 0;
+  return Object.values(bd.els||{}).reduce((n,e)=> n + trCount(e, depth+1), 0);
+}
+function trCard(el, id, val, els, wires, depth){
+  depth = depth||0;
   const card = document.createElement("div"); card.className="card";
-  const [a,b] = inputsOfEl(id,val), out = (val[id]||[0])[0];
+  const src = inputsOfEl(id,val,els,wires); const a = src[0]||0, b = src[1]||0, out = (val[id]||[0])[0];
   const h3 = document.createElement("h3"); card.appendChild(h3);
   const lab = el.label ? " ("+el.label+")" : "";
   let sv, n;
@@ -1010,8 +1019,21 @@ function trCard(el, id, val){
     tl(g,[[Rr,120],[Rr,150]]); tmos(g,Rr,180,true,a,"A"); tl(g,[[Rr,210],[Rr,240]]); tmos(g,Rr,270,false,b,"B"); tl(g,[[Rr,300],[Rr,310]]);
     tl(g,[[L,310],[Rr,310]]); tdot(g,M,310); tgnd(g,M,310);
   } else if(el.type==="BLOCK"){
-    const bd = blockDef(el); h3.textContent = "▭ "+((bd&&bd.name)||T("block"));
-    const p = document.createElement("div"); p.className="note"; p.textContent = T("trBlock").replace("{n}", (bd&&bd.name)||T("block")); card.appendChild(p); return card;
+    const bd = blockDef(el); card.removeChild(h3);
+    const det = document.createElement("details"); det.open = depth < 1; card.appendChild(det);
+    const sum = document.createElement("summary"); sum.style.cssText = "font-weight:700;cursor:pointer;margin:4px";
+    sum.textContent = "▭ " + ((bd&&bd.name)||T("block")) + lab + " — " + T("trCount") + trCount(el,0);
+    det.appendChild(sum);
+    if(!bd || depth>6) return card;
+    // значения внутри блока при текущих входах
+    const ov = {}; (bd.inputs||[]).forEach((inId,i)=>{ ov[inId] = src[i]||0; });
+    const ival = evalCircuit(bd.els||{}, bd.wires||{}, ov, depth+1);
+    const io = document.createElement("div"); io.className = "note";
+    io.textContent = (bd.inLabels||[]).map((l,i)=> l+" = "+(src[i]||0)).join(", ") + "  →  " + (bd.outLabels||[]).map((l,i)=> l+" = "+(((ival[(bd.outputs||[])[i]]||[0])[0])||0)).join(", ");
+    det.appendChild(io);
+    const inner = Object.entries(bd.els||{}).filter(([,e])=> TR_N[e.type] || e.type==="BLOCK").sort((x,y)=>x[1].y-y[1].y||x[1].x-y[1].x);
+    for(const [iid,iel] of inner){ const c = trCard(iel, iid, ival, bd.els, bd.wires, depth+1); if(c){ c.style.marginLeft = "10px"; det.appendChild(c); } }
+    return card;
   } else return null;
   card.appendChild(sv);
   const p = document.createElement("div"); p.className="note"; p.textContent = T("trCount")+n; card.appendChild(p);
@@ -1022,6 +1044,7 @@ function renderTransistors(val){
   const items = [...selEls].map(id=>[id,S.els[id]]).filter(([,e])=>e && ["AND","OR","XOR","NOT","BLOCK"].includes(e.type)).sort((x,y)=>x[1].y-y[1].y||x[1].x-y[1].x);
   const note = document.createElement("div"); note.className="note";
   note.textContent = items.length ? T("trLegend") : T("trNone"); body.appendChild(note);
+  if(items.length){ const tot = document.createElement("div"); tot.className = "note"; tot.style.cssText = "font-weight:700;color:#185fa5"; tot.textContent = T("trTotal") + items.reduce((n,[,e])=> n + trCount(e,0), 0); body.appendChild(tot); }
   for(const [id,el] of items){ const c = trCard(el,id,val); if(c) body.appendChild(c); }
 }
 
