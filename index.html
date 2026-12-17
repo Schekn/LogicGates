@@ -26,6 +26,7 @@
   #zoombar button { width:40px; height:36px; padding:0; font-size:18px; background:#fff; }
   #zoombar button.on { background:#185fa5; color:#fff; border-color:#185fa5; }
   svg.panning { cursor:grab; }
+  #symStyle { font:inherit; font-size:13px; padding:4px 6px; border:1px solid var(--line); border-radius:8px; background:#fff; margin-right:6px; }
   #lang { font:inherit; font-size:13px; padding:4px 6px; border:1px solid var(--line); border-radius:8px; background:#fff; margin-right:6px; }
   #help { position:absolute; left:12px; right:190px; bottom:10px; font-size:12px; color:var(--mut); background:rgba(255,255,255,.85); padding:6px 10px; border-radius:8px; }
   #join { position:fixed; inset:0; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; z-index:10; }
@@ -48,8 +49,9 @@
 <body>
 <div id="app">
   <header>
-    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v9</small></h1>
+    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v10</small></h1>
     <select id="lang" title="Язык / Мова / Language"><option value="ru">RU</option><option value="uk">UA</option><option value="en">EN</option></select>
+    <select id="symStyle" data-tt="symTip"><option value="ansi">ANSI</option><option value="iec">IEC / ГОСТ</option></select>
     <button class="gate" data-add="INPUT" data-t="input">Вход</button>
     <button class="gate" data-add="OUTPUT" data-t="output">Выход</button>
     <div class="sep"></div>
@@ -144,7 +146,7 @@ const I18N = {
     fromSel:"Из выбранных элементов. ", fromAll:"Из всей схемы. ", ins:"Входы: ", outs:" · Выходы: ", none:"нет",
     needIO:" — нужен хотя бы один вход и один выход", placeBlock:"Поставить блок на поле", delBlock:"Удалить блок из списка", sure:"точно?",
     online:"● на связи · комната «{r}»", connecting:"○ подключаюсь к серверу…", local:"локальный режим (конфиг не задан)",
-    fbFail:"⚠ Firebase не загрузился: ", notLoaded:"не скачался ", workLocal:" — работаю локально", pageTitle:"Логический конструктор — общий класс", fitTip:"Показать всю схему", handTip:"Режим «рука»: тянуть поле (или пробел + тянуть)", help2:" Колесо/два пальца — двигать поле, щипок или Ctrl+колесо — масштаб, пробел + тянуть — двигать поле." },
+    fbFail:"⚠ Firebase не загрузился: ", notLoaded:"не скачался ", workLocal:" — работаю локально", pageTitle:"Логический конструктор — общий класс", symTip:"Вид значков: американский (ANSI) или прямоугольники (IEC / ГОСТ)", fitTip:"Показать всю схему", handTip:"Режим «рука»: тянуть поле (или пробел + тянуть)", help2:" Колесо/два пальца — двигать поле, щипок или Ctrl+колесо — масштаб, пробел + тянуть — двигать поле." },
   uk: { title:"Логічний конструктор", input:"Вхід", output:"Вихід", AND:"І", OR:"АБО", NOT:"НЕ", XOR:"XOR", lamp:"💡 Лампочка",
     makeBlock:"＋ Зробити блок", makeBlockTip:"Вибрані елементи (або вся схема) стануть новим блоком",
     template:"Заготовка напівсуматора", templateTip:"Входи A, B і виходи S, C без проводів",
@@ -155,7 +157,7 @@ const I18N = {
     fromSel:"З вибраних елементів. ", fromAll:"З усієї схеми. ", ins:"Входи: ", outs:" · Виходи: ", none:"немає",
     needIO:" — потрібен хоча б один вхід і один вихід", placeBlock:"Поставити блок на поле", delBlock:"Видалити блок зі списку", sure:"точно?",
     online:"● на зв'язку · кімната «{r}»", connecting:"○ підключаюся до сервера…", local:"локальний режим (конфіг не задано)",
-    fbFail:"⚠ Firebase не завантажився: ", notLoaded:"не завантажився ", workLocal:" — працюю локально", pageTitle:"Логічний конструктор — спільний клас", fitTip:"Показати всю схему", handTip:"Режим «рука»: тягнути поле (або пробіл + тягнути)", help2:" Колесо/два пальці — рухати поле, щипок або Ctrl+колесо — масштаб, пробіл + тягнути — рухати поле." },
+    fbFail:"⚠ Firebase не завантажився: ", notLoaded:"не завантажився ", workLocal:" — працюю локально", pageTitle:"Логічний конструктор — спільний клас", symTip:"Вигляд позначок: американський (ANSI) або прямокутники (IEC / ДСТУ)", fitTip:"Показати всю схему", handTip:"Режим «рука»: тягнути поле (або пробіл + тягнути)", help2:" Колесо/два пальці — рухати поле, щипок або Ctrl+колесо — масштаб, пробіл + тягнути — рухати поле." },
   en: { title:"Logic Builder", input:"Input", output:"Output", AND:"AND", OR:"OR", NOT:"NOT", XOR:"XOR", lamp:"💡 Lamp",
     makeBlock:"＋ Make block", makeBlockTip:"Selected elements (or the whole circuit) become a new block",
     template:"Half-adder starter", templateTip:"Inputs A, B and outputs S, C without wires",
@@ -166,7 +168,7 @@ const I18N = {
     fromSel:"From selected elements. ", fromAll:"From the whole circuit. ", ins:"Inputs: ", outs:" · Outputs: ", none:"none",
     needIO:" — need at least one input and one output", placeBlock:"Place block on the canvas", delBlock:"Remove block from the list", sure:"sure?",
     online:"● online · room “{r}”", connecting:"○ connecting to server…", local:"local mode (no config)",
-    fbFail:"⚠ Firebase failed to load: ", notLoaded:"could not download ", workLocal:" — working locally", pageTitle:"Logic Builder — shared class", fitTip:"Show whole circuit", handTip:"Hand mode: drag the canvas (or hold Space + drag)", help2:" Wheel/two fingers — pan, pinch or Ctrl+wheel — zoom, Space + drag — pan." }
+    fbFail:"⚠ Firebase failed to load: ", notLoaded:"could not download ", workLocal:" — working locally", pageTitle:"Logic Builder — shared class", symTip:"Gate symbols: American (ANSI) or rectangular (IEC)", fitTip:"Show whole circuit", handTip:"Hand mode: drag the canvas (or hold Space + drag)", help2:" Wheel/two fingers — pan, pinch or Ctrl+wheel — zoom, Space + drag — pan." }
 };
 let LANG = (new URLSearchParams(location.search).get("lang")) || (function(){ try { return localStorage.getItem("logic-lang"); } catch(e){ return null; } })()
   || ((navigator.language||"").startsWith("uk") ? "uk" : (navigator.language||"").startsWith("ru") ? "ru" : (navigator.language||"").startsWith("en") ? "en" : "ru");
@@ -183,6 +185,9 @@ function applyLang(){
   const sel = document.getElementById("lang"); if(sel) sel.value = LANG;
   onLangChange();
 }
+let SYM = (function(){ try { return localStorage.getItem("logic-sym"); } catch(e){ return null; } })() || "ansi";
+const symSel = document.getElementById("symStyle"); symSel.value = SYM;
+symSel.addEventListener("change", e=>{ SYM = e.target.value; try { localStorage.setItem("logic-sym", SYM); } catch(err){} render(); });
 function setLang(l){ LANG = l; try { localStorage.setItem("logic-lang", LANG); } catch(err){} applyLang(); }
 document.getElementById("lang").addEventListener("change", e=> setLang(e.target.value));
 document.querySelectorAll(".jl").forEach(b=> b.addEventListener("click", ()=>{ setLang(b.dataset.l); document.getElementById("nameInput").focus(); }));
@@ -284,6 +289,7 @@ function geomOf(el){
   const ys = k => Array.from({length:k},(_,i)=> -((k-1)*step)/2 + i*step + 20);
   return { w:130, h, ins: ys(ni), outs: ys(no), out: no>0 };
 }
+function IEC_HW(el){ return el.type==="NOT" ? 24 : 30; }
 function inPort(el,i){ const g=geomOf(el); return { x: el.x - g.w/2 - 14, y: el.y + g.ins[i] }; }
 function outPort(el,i){ const g=geomOf(el); return { x: el.x + g.w/2 + 14, y: el.y + (g.outs[i||0]||0) }; }
 
@@ -373,10 +379,12 @@ function render(){
     const sel = selEls.has(id);
     // port stubs
     g.ins.forEach((dy,i)=>{
-      mk("line",{x1:-g.w/2-14,y1:dy,x2:-g.w/2+(el.type==="OR"||el.type==="XOR"?8:0),y2:dy,stroke:"#2c2c2a","stroke-width":3},grp);
+      const iecGate = SYM==="iec" && ["AND","OR","XOR","NOT"].includes(el.type);
+      mk("line",{x1:-g.w/2-14,y1:dy,x2: iecGate ? -IEC_HW(el) : -g.w/2+(el.type==="OR"||el.type==="XOR"?8:0),y2:dy,stroke:"#2c2c2a","stroke-width":3},grp);
       mk("circle",{cx:-g.w/2-14,cy:dy,r:8,fill:"#fff",stroke:"#2c2c2a","stroke-width":2.5,class:"port","data-in":id,"data-port":i},grp);
     });
-    g.outs.forEach(dy=> mk("line",{x1:g.w/2,y1:dy,x2:g.w/2+14,y2:dy,stroke:"#2c2c2a","stroke-width":3},grp));
+    const iecG = SYM==="iec" && ["AND","OR","XOR","NOT"].includes(el.type);
+    g.outs.forEach(dy=> mk("line",{x1: iecG ? IEC_HW(el)+(el.type==="NOT"?10:0) : g.w/2, y1:dy, x2:g.w/2+14, y2:dy, stroke:"#2c2c2a","stroke-width":3},grp));
     const v0 = (val[id]||[0])[0];
     if(el.type==="BLOCK"){
       const bd = blockDef(el);
@@ -397,12 +405,20 @@ function render(){
       txt(grp,0,9,String(v),26,v?"#fff":"#2c2c2a","700");
       if(el.label) txt(grp, el.type==="INPUT" ? -g.w/2-12 : g.w/2+12, 9, el.label, 24, "#2c2c2a", "700", el.type==="INPUT"?"end":"start");
     } else {
+      if(iecG){
+        const hw = IEC_HW(el), hh = g.h/2+6;
+        mk("rect",{x:-hw,y:-hh,width:hw*2,height:hh*2,fill:"#fff",stroke:sel?"#185fa5":"#2c2c2a","stroke-width":sel?4:3},grp);
+        if(el.type==="NOT") mk("circle",{cx:hw+5,cy:0,r:5,fill:"#fff",stroke:sel?"#185fa5":"#2c2c2a","stroke-width":2.5},grp);
+        txt(grp, 0, 9, {AND:"&",OR:"≥1",XOR:"=1",NOT:"1"}[el.type], 24, "#2c2c2a", "700");
+        if(el.label) txt(grp,0,-hh-8,el.label,16,"#185fa5","700");
+      } else {
       if(el.type==="XOR") mk("path",{d:`M${-g.w/2-10},${-g.h/2} C${-g.w/2+4},${-g.h*0.2} ${-g.w/2+4},${g.h*0.2} ${-g.w/2-10},${g.h/2}`,fill:"none",stroke:"#2c2c2a","stroke-width":3},grp);
       mk("path",{d:gatePath(el.type,g.w,g.h),fill:"#fff",stroke:sel?"#185fa5":"#2c2c2a","stroke-width":sel?4:3},grp);
       if(el.type==="NOT") mk("circle",{cx:g.w/2-6,cy:0,r:6,fill:"#fff",stroke:sel?"#185fa5":"#2c2c2a","stroke-width":3},grp);
       const name = T(el.type);
       txt(grp, el.type==="NOT"?-10: (el.type==="AND"?-6:0), 6, name, el.type==="OR"?15:16, "#444", "700");
       if(el.label) txt(grp,0,-g.h/2-8,el.label,16,"#185fa5","700");
+      }
     }
     g.outs.forEach((dy,i)=> mk("circle",{cx:g.w/2+14,cy:dy,r:8,fill: (val[id]||[0])[i]?"var(--on)":"#fff",stroke:"#2c2c2a","stroke-width":2.5,class:"port","data-out":id,"data-oport":i},grp));
     if(el.by && el.by!==myName) {/* could show author */}
