@@ -68,7 +68,7 @@
 <body>
 <div id="app">
   <header>
-    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v25</small></h1>
+    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v26</small></h1>
     <select id="lang" title="Язык / Мова / Language"><option value="ru">RU</option><option value="uk">UA</option><option value="en">EN</option></select>
     <select id="symStyle" data-tt="symTip"><option value="ansi">ANSI</option><option value="iec">IEC / ГОСТ</option></select>
     <button class="gate" data-add="INPUT" data-t="input">Вход</button>
@@ -427,11 +427,7 @@ function render(){
     const a=S.els[w.from], b=S.els[w.to]; if(!a||!b) continue;
     const ga=geomOf(a), gb=geomOf(b); if(!ga||!gb||gb.ins[w.port]===undefined||ga.outs[w.fromPort||0]===undefined) continue;
     const p=outPort(a,w.fromPort||0), q=inPort(b,w.port);
-    const fwd = q.x > p.x+40;
-    let mx = (w.midX!==undefined) ? w.midX : (p.x+q.x)/2;
-    mx = Math.min(Math.max(mx, p.x+12), q.x-12);
-    const my = (w.midY!==undefined) ? w.midY : (p.y+q.y)/2;
-    const d = fwd ? `M${p.x},${p.y} H${mx} V${q.y} H${q.x}` : `M${p.x},${p.y} H${p.x+20} V${my} H${q.x-20} V${q.y} H${q.x}`;
+    const rt = routeOf(w, p, q), d = rt.d;
     const on = (val[w.from]||[0])[w.fromPort||0]===1;
     const sel = selWire===wid;
     if(drag && (drag.kind==="moveTo"||drag.kind==="moveFrom") && drag.wid===wid) continue;
@@ -560,6 +556,20 @@ function render(){
     document.getElementById("bitsBox").style.display = isNum ? "inline" : "none";
     if(isNum) document.getElementById("bitsSel").value = String(S.els[one].k||4);
   } else panel.style.display="none";
+}
+
+/* ---------- маршрут провода ---------- */
+function routeOf(w, p, q){
+  const fwd = q.x > p.x+40;
+  if(fwd){
+    let mx = (w.midX!==undefined) ? w.midX : (p.x+q.x)/2;
+    mx = Math.min(Math.max(mx, p.x+12), q.x-12);
+    return { fwd, mx, d:`M${p.x},${p.y} H${mx} V${q.y} H${q.x}` };
+  }
+  const my = (w.midY!==undefined) ? w.midY : (p.y+q.y)/2;
+  const x1 = Math.max((w.bx1!==undefined) ? w.bx1 : p.x+20, p.x+12);   // правая вертикаль (у выхода)
+  const x2 = Math.min((w.bx2!==undefined) ? w.bx2 : q.x-20, q.x-12);   // левая вертикаль (у входа)
+  return { fwd, my, x1, x2, d:`M${p.x},${p.y} H${x1} V${my} H${x2} V${q.y} H${q.x}` };
 }
 
 /* ---------- helpers ---------- */
@@ -711,6 +721,10 @@ svg.addEventListener("pointerdown", (e)=>{
   if(t.dataset && t.dataset.wire){
     selEls = new Set(); selInk = new Set(); selWire = t.dataset.wire;
     drag = {kind:"wireMove", id:t.dataset.wire, sx:p.x, sy:p.y, moved:false};
+    { const w = S.wires[t.dataset.wire], a = w && S.els[w.from], b2 = w && S.els[w.to];
+      if(a && b2){ const rt = routeOf(w, outPort(a,w.fromPort||0), inPort(b2,w.port));
+        if(rt.fwd) drag.seg = "mx";
+        else { const c = [["x1",Math.abs(p.x-rt.x1)],["x2",Math.abs(p.x-rt.x2)],["my",Math.abs(p.y-rt.my)]].sort((u,v)=>u[1]-v[1]); drag.seg = c[0][0]; } } }
     svg.setPointerCapture(e.pointerId); render(); e.preventDefault(); return;
   }
   const multi = e.shiftKey || e.metaKey || e.ctrlKey;
@@ -774,10 +788,12 @@ svg.addEventListener("pointermove", (e)=>{
     if(Math.abs(p.x-drag.sx)+Math.abs(p.y-drag.sy) > 4) drag.moved = true;
     if(!drag.moved) return;
     const a=S.els[w.from], b=S.els[w.to]; if(!a||!b) return;
-    const P=outPort(a,w.fromPort||0), Q=inPort(b,w.port);
     const upd = Object.assign({}, w);
-    if(Q.x > P.x+40) upd.midX = snap(p.x); else upd.midY = snap(p.y);
-    if(upd.midX!==w.midX || upd.midY!==w.midY) store.set(["wires",drag.id], upd);
+    if(drag.seg==="mx") upd.midX = snap(p.x);
+    else if(drag.seg==="x1") upd.bx1 = snap(p.x);
+    else if(drag.seg==="x2") upd.bx2 = snap(p.x);
+    else upd.midY = snap(p.y);
+    if(upd.midX!==w.midX || upd.midY!==w.midY || upd.bx1!==w.bx1 || upd.bx2!==w.bx2) store.set(["wires",drag.id], upd);
   } else if(drag.kind==="box"){
     const x1=Math.min(drag.sx,p.x), x2=Math.max(drag.sx,p.x), y1=Math.min(drag.sy,p.y), y2=Math.max(drag.sy,p.y);
     const r = document.getElementById("selbox");
@@ -841,13 +857,13 @@ svg.addEventListener("pointerup", (e)=>{
     const w = S.wires[drag.wid], t = portAt(e,"in");
     if(w && t && !(t.dataset.in===w.to && +t.dataset.port===w.port) && t.dataset.in!==w.from){
       for(const [wid,o] of Object.entries(S.wires)) if(wid!==drag.wid && o.to===t.dataset.in && o.port===+t.dataset.port) store.set(["wires",wid], null);
-      const nw = Object.assign({}, w, {to:t.dataset.in, port:+t.dataset.port}); delete nw.midX; delete nw.midY;
+      const nw = Object.assign({}, w, {to:t.dataset.in, port:+t.dataset.port}); delete nw.midX; delete nw.midY; delete nw.bx1; delete nw.bx2;
       store.set(["wires",drag.wid], nw);
     }
   } else if(drag.kind==="moveFrom"){
     const w = S.wires[drag.wid], t = portAt(e,"out");
     if(w && t && !(t.dataset.out===w.from && +(t.dataset.oport||0)===(w.fromPort||0)) && t.dataset.out!==w.to){
-      const nw = Object.assign({}, w, {from:t.dataset.out, fromPort:+(t.dataset.oport||0)}); delete nw.midX; delete nw.midY;
+      const nw = Object.assign({}, w, {from:t.dataset.out, fromPort:+(t.dataset.oport||0)}); delete nw.midX; delete nw.midY; delete nw.bx1; delete nw.bx2;
       store.set(["wires",drag.wid], nw);
     }
   }
