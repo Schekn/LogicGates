@@ -68,7 +68,7 @@
 <body>
 <div id="app">
   <header>
-    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v24</small></h1>
+    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v25</small></h1>
     <select id="lang" title="Язык / Мова / Language"><option value="ru">RU</option><option value="uk">UA</option><option value="en">EN</option></select>
     <select id="symStyle" data-tt="symTip"><option value="ansi">ANSI</option><option value="iec">IEC / ГОСТ</option></select>
     <button class="gate" data-add="INPUT" data-t="input">Вход</button>
@@ -439,6 +439,9 @@ function render(){
     mk("path",{d,fill:"none",stroke:"transparent","stroke-width":16,class:"wire","data-wire":wid},gW);
     mk("path",{d,fill:"none",stroke: sel ? "#185fa5" : (on?"var(--on)":"var(--off)"),"stroke-width": sel?6:4,"stroke-linejoin":"round","pointer-events":"none"},gW);
   }
+  // значения на входных разъёмах (чтобы красить и их)
+  const inVal = {};
+  for(const w of Object.values(S.wires)) if(S.els[w.from] && S.els[w.to]) inVal[w.to+":"+w.port] = (val[w.from]||[0])[w.fromPort||0] ? 1 : 0;
   // elements
   for(const [id,el] of Object.entries(S.els)){
     const g = geomOf(el); if(!g) continue;
@@ -448,7 +451,7 @@ function render(){
     g.ins.forEach((dy,i)=>{
       const iecGate = SYM==="iec" && ["AND","OR","XOR","NOT"].includes(el.type);
       mk("line",{x1:-g.w/2-14,y1:dy,x2: iecGate ? -IEC_HW(el) : -g.w/2+(el.type==="OR"||el.type==="XOR"?8:0),y2:dy,stroke:"#2c2c2a","stroke-width":3},grp);
-      mk("circle",{cx:-g.w/2-14,cy:dy,r:8,fill:"#fff",stroke:"#2c2c2a","stroke-width":2.5,class:"port","data-in":id,"data-port":i},grp);
+      mk("circle",{cx:-g.w/2-14,cy:dy,r:8,fill: inVal[id+":"+i] ? "var(--on)" : "#fff",stroke:"#2c2c2a","stroke-width":2.5,class:"port","data-in":id,"data-port":i},grp);
     });
     const iecG = SYM==="iec" && ["AND","OR","XOR","NOT"].includes(el.type);
     g.outs.forEach(dy=> mk("line",{x1: iecG ? IEC_HW(el)+(el.type==="NOT"?10:0) : g.w/2, y1:dy, x2:g.w/2+14, y2:dy, stroke:"#2c2c2a","stroke-width":3},grp));
