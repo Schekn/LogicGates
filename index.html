@@ -68,7 +68,7 @@
 <body>
 <div id="app">
   <header>
-    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v19</small></h1>
+    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v20</small></h1>
     <select id="lang" title="Язык / Мова / Language"><option value="ru">RU</option><option value="uk">UA</option><option value="en">EN</option></select>
     <select id="symStyle" data-tt="symTip"><option value="ansi">ANSI</option><option value="iec">IEC / ГОСТ</option></select>
     <button class="gate" data-add="INPUT" data-t="input">Вход</button>
@@ -240,7 +240,15 @@ let myName = "";
 const S = { els:{}, wires:{}, cursors:{}, blocks:{}, ink:{} };
 let selEls = new Set();   // выбранные элементы
 let selWire = null;        // выбранный провод
-function selectOnly(id){ selEls = new Set(id?[id]:[]); selWire = null; }
+let selInk = new Set();     // выбранные рисунки и надписи
+function selectOnly(id){ selEls = new Set(id?[id]:[]); selWire = null; selInk = new Set(); }
+function inkPts(st){ return st && st.pts ? (Array.isArray(st.pts) ? st.pts : Object.values(st.pts)) : []; }
+function inkCenter(st){
+  if(st.t==="text") return {x: st.x + (st.text||"").length*(st.s||26)*0.3, y: st.y - (st.s||26)*0.35};
+  const pts = inkPts(st); if(!pts.length) return {x:0,y:0};
+  let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9; for(const [x,y] of pts){ x1=Math.min(x1,x); x2=Math.max(x2,x); y1=Math.min(y1,y); y2=Math.max(y2,y); }
+  return {x:(x1+x2)/2, y:(y1+y2)/2};
+}
 function oneSelected(){ return selEls.size===1 ? [...selEls][0] : null; }
 
 /* ---------- store: Firebase or local (BroadcastChannel) ---------- */
@@ -493,7 +501,9 @@ function render(){
   for(const id of [...selEls]) if(!S.els[id]) selEls.delete(id);
   const one = oneSelected();
   panel.style.right = trOpen ? "544px" : "12px";
-  document.getElementById("selInfo").textContent = selEls.size>1 ? (T("selected")+selEls.size) : "";
+  for(const id of [...selInk]) if(!S.ink[id]) selInk.delete(id);
+  const nSel = selEls.size + selInk.size;
+  document.getElementById("selInfo").textContent = nSel>1 ? (T("selected")+nSel) : "";
   if(one){
     panel.style.display="block";
     if(document.activeElement!==li) li.value = S.els[one].label || "";
@@ -525,6 +535,7 @@ function addEl(type, x, y, label, bid){
 }
 function deleteSelected(){
   if(selWire){ store.set(["wires",selWire], null); selWire=null; }
+  for(const id of selInk) store.set(["ink",id], null); selInk = new Set();
   if(selEls.size){
     for(const [wid,w] of Object.entries(S.wires)) if(selEls.has(w.from) || selEls.has(w.to)) store.set(["wires",wid], null);
     for(const id of selEls) store.set(["els",id], null);
@@ -533,13 +544,18 @@ function deleteSelected(){
   render();
 }
 function duplicateSelected(){
-  if(!selEls.size) return;
+  if(!selEls.size && !selInk.size) return;
+  const freshInk = new Set();
+  for(const id of selInk){ const st=S.ink[id]; if(!st) continue; const nid=newId()+Math.random().toString(36).slice(2,4); freshInk.add(nid);
+    store.set(["ink",nid], st.t==="text" ? Object.assign({}, st, {x:st.x+40, y:st.y+40}) : Object.assign({}, st, {pts: inkPts(st).map(([x,y])=>[x+40,y+40])})); }
+  selInk = freshInk;
   const map = {}, fresh = new Set();
   for(const id of selEls){ const el=S.els[id]; if(!el) continue; const nid=newId()+Math.random().toString(36).slice(2,4); map[id]=nid; fresh.add(nid);
     store.set(["els",nid], Object.assign({}, el, {x:el.x+60, y:el.y+60})); }
   for(const w of Object.values(S.wires)) if(map[w.from] && map[w.to]) store.set(["wires",newId()+Math.random().toString(36).slice(2,4)], Object.assign({}, w, {from:map[w.from], to:map[w.to]}));
   selEls = fresh; selWire=null; render();
 }
+function moveInkStart(){ const o={}; for(const id of selInk){ const st=S.ink[id]; if(st) o[id] = st.t==="text" ? {x:st.x,y:st.y} : {pts:inkPts(st)}; } return o; }
 
 /* ---------- pan / zoom (у каждого свой вид) ---------- */
 const view = { x:0, y:0, w:1600, h:900 };
@@ -630,25 +646,33 @@ svg.addEventListener("pointerdown", (e)=>{
     svg.setPointerCapture(e.pointerId); e.preventDefault(); render(); return;
   }
   if(t.dataset && t.dataset.wire){
-    selEls = new Set(); selWire = t.dataset.wire;
+    selEls = new Set(); selInk = new Set(); selWire = t.dataset.wire;
     drag = {kind:"wireMove", id:t.dataset.wire, sx:p.x, sy:p.y, moved:false};
     svg.setPointerCapture(e.pointerId); render(); e.preventDefault(); return;
   }
-  const g = t.closest && t.closest("[data-el]");
   const multi = e.shiftKey || e.metaKey || e.ctrlKey;
+  if(t.dataset && t.dataset.inksel){
+    const id = t.dataset.inksel; selWire = null;
+    if(multi){ if(selInk.has(id)){ selInk.delete(id); render(); return; } selInk.add(id); }
+    else if(!selInk.has(id)){ selInk = new Set([id]); selEls = new Set(); }
+    const start = {}; for(const sid of selEls) if(S.els[sid]) start[sid] = {x:S.els[sid].x, y:S.els[sid].y};
+    drag = {kind:"move", id, isInk:true, start, inkStart:moveInkStart(), moved:false, sx:p.x, sy:p.y, multi};
+    svg.setPointerCapture(e.pointerId); render(); e.preventDefault(); return;
+  }
+  const g = t.closest && t.closest("[data-el]");
   if(g){
     const id = g.dataset.el;
     selWire = null;
     if(multi){ if(selEls.has(id)) { selEls.delete(id); render(); return; } selEls.add(id); }
-    else if(!selEls.has(id)) selEls = new Set([id]);
+    else if(!selEls.has(id)){ selEls = new Set([id]); selInk = new Set(); }
     const start = {}; for(const sid of selEls) if(S.els[sid]) start[sid] = {x:S.els[sid].x, y:S.els[sid].y};
-    drag = {kind:"move", id, start, moved:false, sx:p.x, sy:p.y, multi};
+    drag = {kind:"move", id, start, inkStart:moveInkStart(), moved:false, sx:p.x, sy:p.y, multi};
     svg.setPointerCapture(e.pointerId); render(); e.preventDefault(); return;
   }
   // пустое место: рамка выделения
-  if(!multi){ selEls = new Set(); }
+  if(!multi){ selEls = new Set(); selInk = new Set(); }
   selWire = null;
-  drag = {kind:"box", sx:p.x, sy:p.y, base:new Set(selEls)};
+  drag = {kind:"box", sx:p.x, sy:p.y, base:new Set(selEls), baseInk:new Set(selInk)};
   svg.setPointerCapture(e.pointerId); render(); e.preventDefault();
 });
 svg.addEventListener("pointermove", (e)=>{
@@ -677,6 +701,11 @@ svg.addEventListener("pointermove", (e)=>{
       const nx = st.x+dx, ny = st.y+dy;
       if(nx!==el.x || ny!==el.y) store.set(["els",sid], Object.assign({}, el, {x:nx, y:ny}));
     }
+    if(drag.inkStart && (dx!==drag.ldx || dy!==drag.ldy)){
+      drag.ldx = dx; drag.ldy = dy;
+      for(const [iid,o] of Object.entries(drag.inkStart)){ const st=S.ink[iid]; if(!st) continue;
+        store.set(["ink",iid], o.pts ? Object.assign({}, st, {pts:o.pts.map(([x,y])=>[x+dx,y+dy])}) : Object.assign({}, st, {x:o.x+dx, y:o.y+dy})); }
+    }
   } else if(drag.kind==="wireMove"){
     const w = S.wires[drag.id]; if(!w) { drag=null; return; }
     if(Math.abs(p.x-drag.sx)+Math.abs(p.y-drag.sy) > 4) drag.moved = true;
@@ -692,6 +721,8 @@ svg.addEventListener("pointermove", (e)=>{
     r.setAttribute("x",x1); r.setAttribute("y",y1); r.setAttribute("width",x2-x1); r.setAttribute("height",y2-y1); r.style.display="";
     selEls = new Set(drag.base);
     for(const [id,el] of Object.entries(S.els)) if(el.x>=x1 && el.x<=x2 && el.y>=y1 && el.y<=y2) selEls.add(id);
+    selInk = new Set(drag.baseInk||[]);
+    for(const [id,st] of Object.entries(S.ink||{})){ if(!st) continue; const c = inkCenter(st); if(c.x>=x1 && c.x<=x2 && c.y>=y1 && c.y<=y2) selInk.add(id); }
     render();
   } else if(drag.kind==="wire"){
     const a = S.els[drag.from]; if(!a) return; const q = outPort(a, drag.fromPort);
@@ -730,7 +761,8 @@ svg.addEventListener("pointerup", (e)=>{
   if(drag.kind==="move"){
     const el = S.els[drag.id];
     if(!drag.moved && !drag.multi && el && el.type==="INPUT") store.set(["els",drag.id], Object.assign({}, el, {v: el.v?0:1}));
-    if(!drag.moved && !drag.multi){
+    if(!drag.moved && !drag.multi && drag.isInk){ selEls = new Set(); selWire = null; selInk = new Set([drag.id]); }
+    else if(!drag.moved && !drag.multi){
       selectOnly(drag.id);
       const now = Date.now();
       if(lastClick.id===drag.id && now-lastClick.t < 450){ lastClick = {id:null,t:0}; editLabel(drag.id); }
@@ -763,9 +795,9 @@ document.addEventListener("keydown",(e)=>{
   if((e.metaKey||e.ctrlKey) && (e.key==="z"||e.key==="Z"||e.key==="я"||e.key==="Я")){ if(e.shiftKey) redo(); else undo(); e.preventDefault(); return; }
   if((e.metaKey||e.ctrlKey) && (e.key==="y"||e.key==="н")){ redo(); e.preventDefault(); return; }
   if(e.key==="Delete"||e.key==="Backspace"){ deleteSelected(); e.preventDefault(); }
-  else if((e.metaKey||e.ctrlKey) && (e.key==="a"||e.key==="ф")){ selEls = new Set(Object.keys(S.els)); selWire=null; render(); e.preventDefault(); }
+  else if((e.metaKey||e.ctrlKey) && (e.key==="a"||e.key==="ф")){ selEls = new Set(Object.keys(S.els)); selInk = new Set(Object.keys(S.ink||{})); selWire=null; render(); e.preventDefault(); }
   else if((e.metaKey||e.ctrlKey) && (e.key==="d"||e.key==="в")){ duplicateSelected(); e.preventDefault(); }
-  else if(e.key==="Escape"){ if(inkMode) setInkMode(null); selEls = new Set(); selWire=null; render(); }
+  else if(e.key==="Escape"){ if(inkMode) setInkMode(null); selEls = new Set(); selInk = new Set(); selWire=null; render(); }
 });
 document.querySelectorAll("[data-add]").forEach(b=>b.addEventListener("click",()=>{ const id=addEl(b.dataset.add); selectOnly(id); render(); }));
 document.getElementById("btnDelete").addEventListener("click", deleteSelected);
@@ -823,7 +855,7 @@ function openInkInput(x, y, id){
 }
 function closeInkInput(save){
   if(!inkEdit) { inkInput.style.display="none"; return; }
-  const v = inkInput.value.trim(), e = inkEdit; inkEdit = null; inkInput.style.display = "none";
+  const v = inkInput.value.trim(), e = inkEdit; inkEdit = null; inkInput.style.display = "none"; if(document.activeElement===inkInput) inkInput.blur();
   if(!save) return;
   if(e.id){
     const st = S.ink[e.id]; if(!st) return;
@@ -847,14 +879,20 @@ function renderInk(){
     if(st && st.t==="text"){
       if(inkEdit && inkEdit.id===id) continue;
       const tn = txt(g, st.x, st.y, st.text, st.s||26, st.c||"#e53935", "700", "start");
-      tn.setAttribute("data-ink", id); tn.style.cursor = inkMode==="erase" ? "pointer" : inkMode==="text" ? "move" : "default";
-      tn.setAttribute("pointer-events", (inkMode==="erase"||inkMode==="text") ? "auto" : "none");
+      tn.setAttribute("data-ink", id); tn.style.cursor = inkMode==="erase" ? "pointer" : inkMode==="text" ? "move" : "grab";
+      if(!inkMode){ tn.setAttribute("data-inksel", id); }
+      if(!inkMode && selInk.has(id)){ const bb = tn.getBBox(); const r = mk("rect",{x:bb.x-4,y:bb.y-2,width:bb.width+8,height:bb.height+4,rx:4,fill:"rgba(24,95,165,.08)",stroke:"#185fa5","stroke-width":2,"stroke-dasharray":"5 3","pointer-events":"none"},g); g.insertBefore(r, tn); }
+      tn.setAttribute("pointer-events", (inkMode==="pen") ? "none" : "auto");
       continue;
     }
     if(!st || !st.pts) continue;
     const pts = Array.isArray(st.pts) ? st.pts : Object.values(st.pts);
     const d = inkPathD(pts.length===1 ? [pts[0],[pts[0][0]+0.1,pts[0][1]]] : pts);
     if(inkMode==="erase") mk("path",{d,fill:"none",stroke:"transparent","stroke-width":Math.max(16,(st.w||4)+10),"stroke-linecap":"round","data-ink":id,style:"cursor:pointer"},g);
+    if(!inkMode){
+      if(selInk.has(id)) mk("path",{d,fill:"none",stroke:"#185fa5","stroke-width":(st.w||4)+8,"stroke-linecap":"round","stroke-linejoin":"round",opacity:.35,"pointer-events":"none"},g);
+      mk("path",{d,fill:"none",stroke:"transparent","stroke-width":Math.max(14,(st.w||4)+8),"stroke-linecap":"round","data-inksel":id,style:"cursor:grab"},g);
+    }
     mk("path",{d,fill:"none",stroke:st.c||"#e53935","stroke-width":st.w||4,"stroke-linecap":"round","stroke-linejoin":"round",opacity:.85,"pointer-events":"none"},g);
   }
 }
