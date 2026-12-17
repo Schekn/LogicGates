@@ -20,7 +20,7 @@
   #people span { display:inline-block; padding:2px 8px; border-radius:10px; color:#fff; font-size:12px; margin-left:4px; }
   #main { flex:1; position:relative; overflow:hidden; }
   svg { width:100%; height:100%; display:block; touch-action:none; user-select:none; }
-  #panel { position:absolute; right:12px; top:12px; background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px; font-size:14px; display:none; box-shadow:0 2px 8px rgba(0,0,0,.06); }
+  #panel { position:absolute; right:12px; top:12px; z-index:6; border-color:#185fa5 !important; background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px; font-size:14px; display:none; box-shadow:0 2px 8px rgba(0,0,0,.06); }
   #panel input { font:inherit; width:80px; padding:4px 6px; border:1px solid var(--line); border-radius:6px; }
   #zoombar { position:absolute; right:12px; bottom:12px; display:flex; gap:4px; z-index:3; }
   #zoombar button { width:40px; height:36px; padding:0; font-size:18px; background:#fff; }
@@ -58,7 +58,7 @@
 <body>
 <div id="app">
   <header>
-    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v13</small></h1>
+    <h1><span data-t="title">Логический конструктор</span> <small style="font-weight:400;color:#999">v14</small></h1>
     <select id="lang" title="Язык / Мова / Language"><option value="ru">RU</option><option value="uk">UA</option><option value="en">EN</option></select>
     <select id="symStyle" data-tt="symTip"><option value="ansi">ANSI</option><option value="iec">IEC / ГОСТ</option></select>
     <button class="gate" data-add="INPUT" data-t="input">Вход</button>
@@ -105,7 +105,7 @@
       <span data-t="nameP">Название:</span> <input id="blockName" maxlength="14" data-tp="halfAdder" placeholder="Полусумматор"><br>
       <button id="blockOk" data-t="saveBlock">Сохранить блок</button> <button id="blockCancel" data-t="cancel">Отмена</button>
     </div>
-    <div id="help" data-t="help">Тяните элемент, чтобы двигать. Провод: от выхода (справа) к входу (слева). Щелчок по входу переключает 0/1. Провод можно тянуть мышкой, чтобы сдвинуть его изгиб. Несколько элементов: обвести рамкой на пустом месте или щёлкать с Shift. Delete — удалить, ⌘/Ctrl+D — копия.</div>
+    <div id="help" data-t="help">Тяните элемент, чтобы двигать. Провод: от выхода (справа) к входу (слева). Щелчок по входу переключает 0/1. Двойной щелчок по элементу — подписать его. Провод можно тянуть мышкой, чтобы сдвинуть его изгиб. Несколько элементов: обвести рамкой на пустом месте или щёлкать с Shift. Delete — удалить, ⌘/Ctrl+D — копия.</div>
   </div>
 </div>
 <div id="join">
@@ -153,7 +153,7 @@ const I18N = {
     template:"Заготовка полусумматора", templateTip:"Входы A, B и выходы S, C без проводов",
     dup:"Копия выбранного", del:"Удалить выбранное", clear:"Очистить всё", clearSure:"Точно? Нажми ещё раз",
     labelP:"Подпись:", newBlock:"Новый блок", nameP:"Название:", halfAdder:"Полусумматор", saveBlock:"Сохранить блок", cancel:"Отмена",
-    help:"Тяните элемент, чтобы двигать. Провод: от выхода (справа) к входу (слева). Щелчок по входу переключает 0/1. Провод можно тянуть мышкой, чтобы сдвинуть его изгиб. Несколько элементов: обвести рамкой на пустом месте или щёлкать с Shift. Delete — удалить, ⌘/Ctrl+D — копия.",
+    help:"Тяните элемент, чтобы двигать. Провод: от выхода (справа) к входу (слева). Щелчок по входу переключает 0/1. Двойной щелчок по элементу — подписать его. Провод можно тянуть мышкой, чтобы сдвинуть его изгиб. Несколько элементов: обвести рамкой на пустом месте или щёлкать с Shift. Delete — удалить, ⌘/Ctrl+D — копия.",
     whoAreYou:"Как тебя зовут?", enter:"Войти", guest:"Гость", you:" (ты)", selected:"Выбрано: ", block:"Блок",
     fromSel:"Из выбранных элементов. ", fromAll:"Из всей схемы. ", ins:"Входы: ", outs:" · Выходы: ", none:"нет",
     needIO:" — нужен хотя бы один вход и один выход", placeBlock:"Поставить блок на поле", delBlock:"Удалить блок из списка", sure:"точно?",
@@ -164,7 +164,7 @@ const I18N = {
     template:"Заготовка напівсуматора", templateTip:"Входи A, B і виходи S, C без проводів",
     dup:"Копія вибраного", del:"Видалити вибране", clear:"Очистити все", clearSure:"Точно? Натисни ще раз",
     labelP:"Підпис:", newBlock:"Новий блок", nameP:"Назва:", halfAdder:"Напівсуматор", saveBlock:"Зберегти блок", cancel:"Скасувати",
-    help:"Тягни елемент, щоб пересунути. Провід: від виходу (праворуч) до входу (ліворуч). Клік по входу перемикає 0/1. Провід можна тягнути мишкою, щоб зсунути його вигин. Кілька елементів: обвести рамкою на порожньому місці або клікати з Shift. Delete — видалити, ⌘/Ctrl+D — копія.",
+    help:"Тягни елемент, щоб пересунути. Провід: від виходу (праворуч) до входу (ліворуч). Клік по входу перемикає 0/1. Подвійний клік по елементу — підписати його. Провід можна тягнути мишкою, щоб зсунути його вигин. Кілька елементів: обвести рамкою на порожньому місці або клікати з Shift. Delete — видалити, ⌘/Ctrl+D — копія.",
     whoAreYou:"Як тебе звати?", enter:"Увійти", guest:"Гість", you:" (ти)", selected:"Вибрано: ", block:"Блок",
     fromSel:"З вибраних елементів. ", fromAll:"З усієї схеми. ", ins:"Входи: ", outs:" · Виходи: ", none:"немає",
     needIO:" — потрібен хоча б один вхід і один вихід", placeBlock:"Поставити блок на поле", delBlock:"Видалити блок зі списку", sure:"точно?",
@@ -175,7 +175,7 @@ const I18N = {
     template:"Half-adder starter", templateTip:"Inputs A, B and outputs S, C without wires",
     dup:"Duplicate selected", del:"Delete selected", clear:"Clear all", clearSure:"Sure? Click again",
     labelP:"Label:", newBlock:"New block", nameP:"Name:", halfAdder:"Half adder", saveBlock:"Save block", cancel:"Cancel",
-    help:"Drag an element to move it. Wire: from an output (right) to an input (left). Click an input to toggle 0/1. Drag a wire to move its bend. Several elements: draw a box on empty space or Shift-click. Delete — remove, ⌘/Ctrl+D — duplicate.",
+    help:"Drag an element to move it. Wire: from an output (right) to an input (left). Click an input to toggle 0/1. Double-click an element to label it. Drag a wire to move its bend. Several elements: draw a box on empty space or Shift-click. Delete — remove, ⌘/Ctrl+D — duplicate.",
     whoAreYou:"What's your name?", enter:"Join", guest:"Guest", you:" (you)", selected:"Selected: ", block:"Block",
     fromSel:"From selected elements. ", fromAll:"From the whole circuit. ", ins:"Inputs: ", outs:" · Outputs: ", none:"none",
     needIO:" — need at least one input and one output", placeBlock:"Place block on the canvas", delBlock:"Remove block from the list", sure:"sure?",
@@ -457,6 +457,7 @@ function render(){
   const panel = document.getElementById("panel"), li = document.getElementById("labelInput");
   for(const id of [...selEls]) if(!S.els[id]) selEls.delete(id);
   const one = oneSelected();
+  panel.style.right = trOpen ? "544px" : "12px";
   document.getElementById("selInfo").textContent = selEls.size>1 ? (T("selected")+selEls.size) : "";
   if(one){
     panel.style.display="block";
@@ -662,7 +663,12 @@ svg.addEventListener("pointerup", (e)=>{
   if(drag.kind==="move"){
     const el = S.els[drag.id];
     if(!drag.moved && !drag.multi && el && el.type==="INPUT") store.set(["els",drag.id], Object.assign({}, el, {v: el.v?0:1}));
-    if(!drag.moved && !drag.multi) selectOnly(drag.id);
+    if(!drag.moved && !drag.multi){
+      selectOnly(drag.id);
+      const now = Date.now();
+      if(lastClick.id===drag.id && now-lastClick.t < 450){ lastClick = {id:null,t:0}; editLabel(drag.id); }
+      else lastClick = {id:drag.id, t:now};
+    }
   } else if(drag.kind==="box"){
     document.getElementById("selbox").style.display="none";
   } else if(drag.kind==="wire"){
@@ -694,6 +700,9 @@ document.getElementById("btnTemplate").addEventListener("click",()=>{
   addEl("INPUT",200,300,"A"); addEl("INPUT",200,500,"B");
   addEl("OUTPUT",1100,300,"S"); addEl("OUTPUT",1100,500,"C");
 });
+let lastClick = {id:null, t:0};
+function editLabel(id){ selectOnly(id); render(); const li = document.getElementById("labelInput"); setTimeout(()=>{ li.focus(); li.select(); }, 0); }
+document.getElementById("labelInput").addEventListener("keydown",(e)=>{ if(e.key==="Enter"||e.key==="Escape") e.target.blur(); });
 document.getElementById("labelInput").addEventListener("input",(e)=>{
   const one = oneSelected(); if(!one) return; const el=S.els[one]; if(!el) return;
   store.set(["els",one], Object.assign({}, el, {label: e.target.value.slice(0,6)}));
